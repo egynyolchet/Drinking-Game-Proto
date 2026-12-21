@@ -121,7 +121,7 @@ function nextCard(state) {
   const player = state.players[state.turn % state.players.length];
   state.turn++;
   const others = state.players.filter(n => n !== player);
-  const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] : undefined;
+  const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] ?? 'valaki' : undefined; // 'valaki' if everyone else left an online game
   const text = card.text.replaceAll('{p}', player).replaceAll('{q}', q);
   return { label: TYPE_LABELS[card.type], text, player, q, optional: card.text.includes('{p}') };
 }
@@ -132,6 +132,16 @@ function msToMidnight(now) {
   return new Date(now.getFullYear() + 1, 0, 1) - now;
 }
 
+// '' when the name may join; else the Hungarian error. Also checks names sent by other phones.
+function nameError(players, name) {
+  if (typeof name !== 'string' || !name.trim()) return 'Írj be egy nevet!';
+  name = name.trim();
+  if (name.length > 20) return 'Legfeljebb 20 karakter lehet.';
+  if (players.some(p => p.toLowerCase() === name.toLowerCase())) return 'Ez a név már szerepel.';
+  if (players.length >= 10) return 'Legfeljebb 10 játékos lehet.';
+  return '';
+}
+
 // Phases: idle → counting (last 10 s) → done (celebrate once).
 // prevMs finite and ms no longer positive-finite means midnight passed, even if a sleeping tab skipped the countdown.
 function countdownStep(phase, prevMs, ms) {
@@ -140,4 +150,4 @@ function countdownStep(phase, prevMs, ms) {
   return ms <= 10000 ? 'counting' : phase;
 }
 
-if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep, BUNTETES };
+if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError };

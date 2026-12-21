@@ -37,7 +37,14 @@
   li { display: flex; align-items: center; gap: 6px; background: #ffffff14; border: 1px solid #ffffff24;
        border-radius: 999px; padding: 6px 6px 6px 16px; font-size: 1.15rem; overflow-wrap: anywhere; }
   li button { padding: 4px 10px; background: transparent; color: var(--muted); font-size: 1.1rem; }
-  #start { width: 100%; font-size: 1.4rem; padding: 18px; }
+  .wide { width: 100%; font-size: 1.4rem; padding: 18px; }
+  #me { width: 100%; margin-bottom: 12px; }
+  #code { text-transform: uppercase; letter-spacing: .2em; }
+  .or { text-align: center; color: var(--muted); margin: 20px 0; }
+  .link { display: block; margin: 28px auto 0; background: none; color: var(--muted); text-decoration: underline; }
+  .room { font-family: Georgia, serif; color: var(--gold); text-align: center; font-size: clamp(3.5rem, 18vw, 6rem);
+          letter-spacing: .15em; line-height: 1; margin: 4px 0 8px; }
+  .wait { flex: 1; text-align: center; color: var(--muted); margin: 0; align-self: center; }
 
   .table { display: flex; flex-direction: column; align-items: center; gap: 20px; }
   .card { width: 100%; min-height: 52dvh; padding: 0; background: none; color: var(--ink);
@@ -90,16 +97,39 @@
 <main>
   <section id="setup">
     <h1>Szilveszteri Ivós Játék</h1>
+    <p class="sub">Mindenki a saját telefonján játszik. Hozz létre egy szobát, vagy csatlakozz a barátaid kódjával!</p>
+    <input id="me" placeholder="A neved" maxlength="20" autocomplete="off" aria-label="A neved">
+    <button class="primary wide" id="create">Szoba létrehozása</button>
+    <p class="or">vagy</p>
+    <form id="join-form">
+      <input id="code" placeholder="Szobakód" maxlength="4" autocomplete="off" aria-label="Szobakód">
+      <button class="primary" id="join">Csatlakozás</button>
+    </form>
+    <button class="link" id="local-btn">Inkább egy telefonon játszunk</button>
+  </section>
+
+  <section id="local" hidden>
+    <h1>Egy telefonon</h1>
     <p class="sub">Írjátok be a neveket (2–10 játékos), aztán indulhat a buli!</p>
     <form id="add-form">
-      <label for="name" hidden>Játékos neve</label>
-      <input id="name" placeholder="Játékos neve" maxlength="20" autocomplete="off">
+      <input id="name" placeholder="Játékos neve" maxlength="20" autocomplete="off" aria-label="Játékos neve">
       <button class="primary" id="add">Hozzáad</button>
     </form>
-    <p class="err" id="err" role="alert"></p>
     <ul id="list"></ul>
-    <button class="primary" id="start" disabled>Indulás 🥂</button>
+    <button class="primary wide" id="start" disabled>Indulás 🥂</button>
+    <button class="link" id="back">Vissza</button>
   </section>
+
+  <section id="lobby" hidden>
+    <p class="sub">Szobakód</p>
+    <div class="room" id="room"></div>
+    <p class="sub">Küldd el a kódot a többieknek!</p>
+    <ul id="members"></ul>
+    <button class="primary wide" id="go" hidden disabled>Indulás 🥂</button>
+    <p class="sub" id="waiting" hidden>Várjuk, hogy a házigazda elindítsa a játékot…</p>
+  </section>
+
+  <p class="err" id="err" role="alert"></p>
 
   <section id="game" hidden>
     <div class="table">
@@ -121,6 +151,7 @@
       <button class="primary" id="next">Következő</button>
       <button class="primary" id="accept" hidden>Vállalom</button>
       <button class="ghost" id="skip" hidden>Kihagyom</button>
+      <p class="wait" id="wait" hidden></p>
     </div>
   </section>
 </main>
@@ -135,68 +166,177 @@
 </div>
 <canvas id="confetti" hidden></canvas>
 
+<script src="vendor/peerjs.min.js"></script>
 <script src="game.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const players = [];
-let game;
+const players = []; // local names, or the room's members on the host
+let game, view, seq = 0, shownSeq = 0;
+let net = null;     // online: { host, me, peer, conn (guest) | conns: Map<conn, name> (host) }
 
-function renderList() {
-  $('list').replaceChildren(...players.map((n, i) => {
+function screen(id) { for (const s of ['setup', 'local', 'lobby', 'game']) $(s).hidden = s !== id; $('err').textContent = ''; }
+function names(el, list, onRemove) {
+  el.replaceChildren(...list.map((n, i) => {
     const li = document.createElement('li');
     li.textContent = n;
-    const x = document.createElement('button');
-    x.textContent = '✕';
-    x.setAttribute('aria-label', n + ' törlése');
-    x.onclick = () => { players.splice(i, 1); renderList(); };
-    li.append(x);
+    if (onRemove) {
+      const x = document.createElement('button');
+      x.textContent = '✕';
+      x.setAttribute('aria-label', n + ' törlése');
+      x.onclick = () => onRemove(i);
+      li.append(x);
+    }
     return li;
   }));
+}
+
+// ---- one phone ----
+function renderList() {
+  names($('list'), players, i => { players.splice(i, 1); renderList(); });
   $('start').disabled = players.length < 2;
   $('add').disabled = $('name').disabled = players.length >= 10;
 }
-
+$('local-btn').onclick = () => { players.length = 0; renderList(); screen('local'); };
+$('back').onclick = () => screen('setup');
 $('add-form').onsubmit = e => {
   e.preventDefault();
-  const name = $('name').value.trim();
-  const err = !name ? 'Írj be egy nevet!'
-    : players.some(p => p.toLowerCase() === name.toLowerCase()) ? 'Ez a név már szerepel.'
-    : players.length >= 10 ? 'Legfeljebb 10 játékos lehet.' : '';
+  const err = nameError(players, $('name').value);
   $('err').textContent = err;
   if (err) return;
-  players.push(name);
+  players.push($('name').value.trim());
   $('name').value = '';
   renderList();
   $('name').focus();
 };
+$('start').onclick = startGame;
 
-function draw() {
-  const c = nextCard(game);
-  $('label').textContent = c.label;
-  $('turn').textContent = c.player + ' köre';
-  $('text').textContent = c.text;
-  choosing(c.optional);
+// ---- the game (runs on the one phone, or on the host) ----
+function startGame() { game = newGame(players); screen('game'); next(); }
+function next() { view = { ...nextCard(game), seq: ++seq }; update(); }
+function punish() {
+  if (!view.optional) return;
+  view = { ...view, label: 'Büntetés', text: BUNTETES[Math.floor(Math.random() * BUNTETES.length)], optional: false };
+  update();
+}
+function update() { show(view); if (net && net.host) broadcast(); }
+function act(type) {
+  if (net && !net.host) net.conn.send({ type });
+  else if (type === 'skip') punish(); else next();
+}
+
+function show(v) {
+  $('label').textContent = v.label;
+  $('turn').textContent = v.player + ' köre';
+  $('text').textContent = v.text;
+  // online, only the player on turn (and the host, in case they left) moves the game on
+  const mine = !net || net.host || v.player === net.me;
+  $('accept').hidden = $('skip').hidden = !(mine && v.optional);
+  $('next').hidden = $('hint').hidden = !mine || v.optional;
+  $('wait').hidden = mine;
+  $('wait').textContent = v.player + ' lép tovább…';
+  $('reset').textContent = net ? 'Kilépés' : 'Új játék';
+  if (v.seq === shownSeq) return;
+  shownSeq = v.seq;
   const card = $('card'), d = $('deck').getBoundingClientRect(), r = card.getBoundingClientRect();
   card.classList.remove('deal');
   card.style.setProperty('--dy', (d.top + d.height / 2) - (r.top + r.height / 2) + 'px');
   void card.offsetWidth; card.classList.add('deal');
 }
+$('card').onclick = () => { if (!$('next').hidden) act('next'); };
+$('next').onclick = $('accept').onclick = () => act('next');
+$('skip').onclick = () => act('skip');
+$('reset').onclick = () => { if (net) location.reload(); else { renderList(); screen('local'); } };
 
-$('start').onclick = () => {
-  game = newGame(players.slice());
-  $('setup').hidden = true; $('game').hidden = false;
-  draw();
+// ---- online: the host's browser holds the game, guests send taps and get the state back ----
+const ROOM_PREFIX = 'szilveszteri-ivos-jatek-2027-';
+const peerArg = new URLSearchParams(location.search).get('peer');
+// shortcut: ?peer=host:port points at a self-run PeerServer (used for testing); default is the free public PeerJS server
+const PEER_OPTS = peerArg ? { host: peerArg.split(':')[0], port: +peerArg.split(':')[1], path: '/', secure: false } : {};
+
+function fail(msg) {
+  if (!net) return;
+  const p = net.peer; net = null; p.destroy();
+  screen('setup');
+  $('err').textContent = msg;
+}
+function myName() {
+  const err = nameError([], $('me').value);
+  $('err').textContent = err;
+  return err ? null : $('me').value.trim();
+}
+function renderLobby() {
+  names($('members'), players);
+  $('go').hidden = !net.host; $('waiting').hidden = net.host;
+  $('go').disabled = players.length < 2;
+}
+function broadcast() {
+  const state = { type: 'state', players, view: game ? view : null };
+  for (const c of net.conns.keys()) c.send(state);
+}
+
+$('create').onclick = () => {
+  const me = myName();
+  if (!me) return;
+  const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
+  const peer = new Peer(ROOM_PREFIX + code, PEER_OPTS);
+  net = { host: true, me, peer, conns: new Map() };
+  peer.on('open', () => {
+    players.length = 0; players.push(me);
+    $('room').textContent = code;
+    screen('lobby'); renderLobby();
+  });
+  peer.on('connection', conn => {
+    conn.on('data', msg => onGuestMessage(conn, msg));
+    conn.on('close', () => {
+      const n = net && net.conns.get(conn);
+      if (!n) return;
+      net.conns.delete(conn);
+      players.splice(players.indexOf(n), 1);
+      renderLobby(); broadcast();
+    });
+  });
+  peer.on('error', e => fail(e.type === 'unavailable-id' ? 'Ez a kód foglalt, próbáld újra!' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
 };
-// A card naming the player must be accepted or skipped (skip = punishment) before the next one.
-function choosing(on) { $('hint').hidden = $('next').hidden = on; $('accept').hidden = $('skip').hidden = !on; }
-$('card').onclick = () => { if ($('accept').hidden) draw(); };
-$('next').onclick = $('accept').onclick = draw;
-$('skip').onclick = () => {
-  $('label').textContent = 'Büntetés';
-  $('text').textContent = BUNTETES[Math.floor(Math.random() * BUNTETES.length)];
-  choosing(false);
+$('go').onclick = () => { startGame(); };
+
+// Messages from guests are untrusted: check who sent them and what the game allows.
+function onGuestMessage(conn, msg) {
+  if (!msg || typeof msg !== 'object') return;
+  const name = net.conns.get(conn);
+  if (msg.type === 'join' && !name) {
+    const err = nameError(players, msg.name);
+    if (err) return conn.send({ type: 'error', msg: err });
+    net.conns.set(conn, msg.name.trim());
+    players.push(msg.name.trim());
+    renderLobby(); broadcast();
+  } else if (name && game && name === view.player && (msg.type === 'next' || msg.type === 'skip')) {
+    act(msg.type);
+  }
+}
+
+$('join-form').onsubmit = e => {
+  e.preventDefault();
+  const me = myName();
+  if (!me) return;
+  const code = $('code').value.trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(code)) { $('err').textContent = 'A szobakód 4 betű.'; return; }
+  const peer = new Peer(PEER_OPTS);
+  net = { host: false, me, peer };
+  peer.on('open', () => {
+    const conn = net.conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
+    conn.on('open', () => conn.send({ type: 'join', name: me }));
+    conn.on('data', onHostMessage);
+    conn.on('close', () => fail('Megszakadt a kapcsolat a házigazdával.'));
+  });
+  peer.on('error', e => fail(e.type === 'peer-unavailable' ? 'Nincs ilyen szoba.' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
 };
-$('reset').onclick = () => { $('game').hidden = true; $('setup').hidden = false; renderList(); };
+function onHostMessage(msg) {
+  if (msg.type === 'error') return fail(msg.msg);
+  if (msg.type !== 'state' || !Array.isArray(msg.players)) return;
+  players.length = 0; players.push(...msg.players);
+  if (!msg.view) { $('room').textContent = $('code').value.trim().toUpperCase(); screen('lobby'); renderLobby(); }
+  else { if ($('game').hidden) screen('game'); show(msg.view); }
+}
 
 // Midnight. ?teszt puts "midnight" 15 s after load so the countdown can be tried any day.
 const testEnd = new URLSearchParams(location.search).has('teszt') ? Date.now() + 15000 : null;

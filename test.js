@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES } = require('./game.js');
+const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError } = require('./game.js');
 
 assert.ok(CARDS.length >= 55, 'deck size ' + CARDS.length);
 for (const c of CARDS) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
@@ -36,4 +36,11 @@ for (let i = 0; i < 100; i++) {
 }
 assert.ok(BUNTETES.length >= 5);
 assert.ok(!CARDS.some(c => /vagy igyá|Ha nem mere|Ha nem megy/.test(c.text)), 'inline forfeit left');
+// names: also the trust boundary for people joining online
+assert.ok(nameError([], '   '));
+assert.ok(nameError(['Anna'], ' anna '));
+assert.ok(nameError(Array.from({ length: 10 }, (_, i) => 'J' + i), 'Új'));
+assert.ok(nameError([], 'x'.repeat(21)));
+assert.ok(nameError([], 42));
+assert.strictEqual(nameError(['Anna'], 'Bence'), '');
 console.log('ok');

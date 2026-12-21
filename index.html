@@ -72,6 +72,12 @@
   .deck span { position: absolute; inset: 0; border-radius: 8px; }
   .deck span:nth-child(1) { transform: translate(4px, 4px) rotate(4deg); }
   .deck span:nth-child(2) { transform: translate(2px, 2px) rotate(-3deg); }
+  /* a card for everyone: red glowing frame and a badge */
+  .card.group .front { border-color: #ff3b5c; animation: glow 1.8s ease-in-out infinite alternate;
+                       box-shadow: 0 20px 50px #00000080, 0 0 18px #ff3b5c99, 0 0 40px #ff3b5c44, inset 0 0 24px #ff3b5c22; }
+  @keyframes glow { to { box-shadow: 0 20px 50px #00000080, 0 0 30px #ff3b5ccc, 0 0 70px #ff3b5c66, inset 0 0 32px #ff3b5c38; } }
+  .badge { align-self: center; background: #d7263d; color: #fff; font-weight: 800; font-size: .85rem;
+           letter-spacing: .12em; text-transform: uppercase; padding: 4px 14px; border-radius: 999px; }
   .label { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-size: 1rem; font-weight: 700; }
   .turn { color: var(--muted); font-size: 1.1rem; overflow-wrap: anywhere; }
   .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.6rem, 5.5vw, 2.6rem);
@@ -111,7 +117,7 @@
     .row button { padding: 10px; }
     #reset { order: 9; }
   }
-  @media (prefers-reduced-motion: reduce) { .card.deal, .card.deal .inner, #count.pulse { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .card.deal, .card.deal .inner, #count.pulse, .card.group .front { animation: none; } }
 </style>
 </head>
 <body>
@@ -159,6 +165,7 @@
       <div class="card" id="card">
         <span class="inner">
           <span class="face front" aria-live="polite">
+            <span class="badge" id="badge" hidden>Közös kártya</span>
             <span class="label" id="label"></span>
             <span class="turn" id="turn"></span>
             <span class="text" id="text"></span>
@@ -256,6 +263,8 @@ function show(v) {
   $('label').textContent = v.label;
   $('turn').textContent = v.player + ' köre';
   $('text').textContent = v.text;
+  $('badge').hidden = !v.group;
+  $('card').classList.toggle('group', !!v.group);
   // online, only the player on turn moves the game on
   const mine = !net || v.player === net.me;
   $('accept').hidden = $('skip').hidden = !(mine && v.optional);

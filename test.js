@@ -35,6 +35,7 @@ const g = newGame(['Zorró', 'Xéna']);
 for (let i = 0; i < 100; i++) {
   const c = nextCard(g);
   assert.strictEqual(c.optional, c.text.includes(c.player), c.text);
+  assert.strictEqual(c.group, !c.optional, 'group = a card for everyone: ' + c.text);
 }
 assert.ok(BUNTETES.length >= 5);
 assert.ok(!CARDS.some(c => /vagy igyá|Ha nem mere|Ha nem megy/.test(c.text)), 'inline forfeit left');

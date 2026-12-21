@@ -186,7 +186,7 @@ function nextCard(state) {
   const others = state.players.filter(n => n !== player);
   const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] ?? 'valaki' : undefined; // 'valaki' if everyone else left an online game
   const text = card.text.replaceAll('{p}', player).replaceAll('{q}', q);
-  return { label: TYPE_LABELS[card.type], text, player, q, optional: card.text.includes('{p}') };
+  return { label: TYPE_LABELS[card.type], text, player, q, optional: card.text.includes('{p}'), group: !card.text.includes('{p}') };
 }
 
 // Only counts down on 31 Dec; any other day there is no midnight to show.

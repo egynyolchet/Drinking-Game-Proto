@@ -1,0 +1,46 @@
+const assert = require('node:assert');
+const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError } = require('./game.js');
+
+assert.ok(CARDS.length >= 55, 'deck size ' + CARDS.length);
+for (const c of CARDS) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
+
+const s = newGame(['A', 'B', 'C']);
+const order = [];
+for (let i = 0; i < 200; i++) {
+  const card = nextCard(s);
+  order.push(card.player);
+  assert.ok(!card.text.includes('{'), 'placeholder left: ' + card.text);
+  if (card.q !== undefined) assert.notStrictEqual(card.q, card.player);
+}
+assert.deepStrictEqual(order.slice(0, 4), ['A', 'B', 'C', 'A']);
+
+assert.strictEqual(msToMidnight(new Date(2026, 11, 31, 23, 59, 50)), 10000);
+assert.strictEqual(msToMidnight(new Date(2027, 0, 1, 0, 0, 5)), Infinity);
+assert.strictEqual(msToMidnight(new Date(2026, 11, 21)), Infinity);
+for (const c of CARDS) assert.ok(!/\}-/.test(c.text), 'suffix on placeholder: ' + c.text);
+// countdownStep(phase, prevMs, ms): midnight must not be missed if the tab slept through the last 10 s
+assert.strictEqual(countdownStep('idle', undefined, Infinity), 'idle');   // opened on 1 Jan / any other day
+assert.strictEqual(countdownStep('idle', 3600000, Infinity), 'done');     // slept from 23:00 past midnight
+assert.strictEqual(countdownStep('idle', 20000, 15000), 'idle');
+assert.strictEqual(countdownStep('idle', 20000, 9000), 'counting');
+assert.strictEqual(countdownStep('counting', 500, Infinity), 'done');
+assert.strictEqual(countdownStep('counting', 500, -200), 'done');         // ?teszt mode
+assert.strictEqual(countdownStep('done', 500, Infinity), 'done');
+// no suffix-free mimic card that reveals its target
+assert.ok(!CARDS.some(c => c.text.includes('célpontod')));
+// opt-out: offered only on cards naming the current player; the punishment replaces any built-in forfeit
+const g = newGame(['Zorró', 'Xéna']);
+for (let i = 0; i < 100; i++) {
+  const c = nextCard(g);
+  assert.strictEqual(c.optional, c.text.includes(c.player), c.text);
+}
+assert.ok(BUNTETES.length >= 5);
+assert.ok(!CARDS.some(c => /vagy igyá|Ha nem mere|Ha nem megy/.test(c.text)), 'inline forfeit left');
+// names: also the trust boundary for people joining online
+assert.ok(nameError([], '   '));
+assert.ok(nameError(['Anna'], ' anna '));
+assert.ok(nameError(Array.from({ length: 10 }, (_, i) => 'J' + i), 'Új'));
+assert.ok(nameError([], 'x'.repeat(21)));
+assert.ok(nameError([], 42));
+assert.strictEqual(nameError(['Anna'], 'Bence'), '');
+console.log('ok');

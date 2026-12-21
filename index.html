@@ -109,7 +109,7 @@
             <span class="label" id="label"></span>
             <span class="turn" id="turn"></span>
             <span class="text" id="text"></span>
-            <span class="hint">Koppints a következő kártyáért</span>
+            <span class="hint" id="hint">Koppints a következő kártyáért</span>
           </span>
           <span class="face back"></span>
         </span>
@@ -119,6 +119,8 @@
     <div class="row">
       <button class="ghost" id="reset">Új játék</button>
       <button class="primary" id="next">Következő</button>
+      <button class="primary" id="accept" hidden>Vállalom</button>
+      <button class="ghost" id="skip" hidden>Kihagyom</button>
     </div>
   </section>
 </main>
@@ -173,6 +175,7 @@ function draw() {
   $('label').textContent = c.label;
   $('turn').textContent = c.player + ' köre';
   $('text').textContent = c.text;
+  choosing(c.optional);
   const card = $('card'), d = $('deck').getBoundingClientRect(), r = card.getBoundingClientRect();
   card.classList.remove('deal');
   card.style.setProperty('--dy', (d.top + d.height / 2) - (r.top + r.height / 2) + 'px');
@@ -184,7 +187,15 @@ $('start').onclick = () => {
   $('setup').hidden = true; $('game').hidden = false;
   draw();
 };
-$('card').onclick = $('next').onclick = draw;
+// A card naming the player must be accepted or skipped (skip = punishment) before the next one.
+function choosing(on) { $('hint').hidden = $('next').hidden = on; $('accept').hidden = $('skip').hidden = !on; }
+$('card').onclick = () => { if ($('accept').hidden) draw(); };
+$('next').onclick = $('accept').onclick = draw;
+$('skip').onclick = () => {
+  $('label').textContent = 'Büntetés';
+  $('text').textContent = BUNTETES[Math.floor(Math.random() * BUNTETES.length)];
+  choosing(false);
+};
 $('reset').onclick = () => { $('game').hidden = true; $('setup').hidden = false; renderList(); };
 
 // Midnight. ?teszt puts "midnight" 15 s after load so the countdown can be tried any day.

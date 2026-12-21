@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep } = require('./game.js');
+const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES } = require('./game.js');
 
 assert.ok(CARDS.length >= 55, 'deck size ' + CARDS.length);
 for (const c of CARDS) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
@@ -28,4 +28,12 @@ assert.strictEqual(countdownStep('counting', 500, -200), 'done');         // ?te
 assert.strictEqual(countdownStep('done', 500, Infinity), 'done');
 // no suffix-free mimic card that reveals its target
 assert.ok(!CARDS.some(c => c.text.includes('célpontod')));
+// opt-out: offered only on cards naming the current player; the punishment replaces any built-in forfeit
+const g = newGame(['Zorró', 'Xéna']);
+for (let i = 0; i < 100; i++) {
+  const c = nextCard(g);
+  assert.strictEqual(c.optional, c.text.includes(c.player), c.text);
+}
+assert.ok(BUNTETES.length >= 5);
+assert.ok(!CARDS.some(c => /vagy igyá|Ha nem mere|Ha nem megy/.test(c.text)), 'inline forfeit left');
 console.log('ok');

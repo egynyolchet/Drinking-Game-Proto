@@ -41,19 +41,19 @@ const LEGVALOSZINUBB = [
 
 const FELADAT = [
   '{p}, mondj egy pohárköszöntőt {q} tiszteletére, aztán igyatok mindketten!',
-  '{p}, mutasd meg a táncot, amivel az új évet nyitod! Ha nem mered, igyál kettőt.',
+  '{p}, mutasd meg a táncot, amivel az új évet nyitod!',
   '{p}, utánozz valakit a társaságból, amíg ki nem találják, ki az! Ha 30 mp alatt nem sikerül, igyál.',
   '{p} és {q}: szkander! A vesztes iszik.',
-  '{p}, mondd el az idei legkínosabb pillanatodat, vagy igyál kettőt.',
-  '{p}, olvasd fel hangosan az utolsó üzenetedet, vagy igyál kettőt.',
+  '{p}, mondd el az idei legkínosabb pillanatodat!',
+  '{p}, olvasd fel hangosan az utolsó üzenetedet!',
   '{p} és {q}, fogadjatok: ki marad tovább ébren? A vesztes holnap reggelit hoz.',
-  '{p}, énekeld el a kedvenc slágered refrénjét. Ha nem megy, igyál.',
-  '{p}, mondj egy bókot mindenkinek a társaságban, vagy igyál kettőt.',
+  '{p}, énekeld el a kedvenc slágered refrénjét!',
+  '{p}, mondj egy bókot mindenkinek a társaságban!',
   '{p}, {q} választ neked egy italt. Idd meg!',
   '{p}, mondd el, mi volt az idei legjobb döntésed. Mindenki koccint rá!',
   '{p} és {q}: kő-papír-olló, három nyert körig. A vesztes iszik.',
   '{p}, beszélj egy percig kizárólag rímekben. Ha elrontod, igyál.',
-  '{p}, mondj egy titkot, amit még senki nem tud erről az emberről: {q}. Ha nem mered, igyatok mindketten.',
+  '{p}, mondj egy titkot, amit még senki nem tud erről az emberről: {q}.',
 ];
 
 const SZABALY = [
@@ -80,6 +80,18 @@ const EVEK = [
   'Aki 2026-ban beleszeretett valakibe, iszik.',
   'Mindenki mondja el egy szóban, milyen volt 2026. Aki a leglassabb, iszik.',
   '{p}, mi lesz a 2027-es fogadalmad? Mindenki, aki szerint nem fogod betartani, iszik.',
+];
+
+// Drawn when the player opts out of a card that names them.
+const BUNTETES = [
+  'Igyál két kortyot!',
+  'Húzd le az italod!',
+  'Igyál egy felest!',
+  'A bal oldali szomszédod választ neked egy italt. Idd meg!',
+  'Igyál hármat, és mondd hangosan: „Gyáva vagyok!”',
+  'Igyál kettőt, és a következő körödig csak suttogva beszélhetsz.',
+  'Koccints mindenkivel, és mindegyikükkel igyál egy kortyot!',
+  'Igyál kettőt, és a következő körödig mindenkit Felségnek szólítasz.',
 ];
 
 const CARDS = [
@@ -111,7 +123,7 @@ function nextCard(state) {
   const others = state.players.filter(n => n !== player);
   const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] : undefined;
   const text = card.text.replaceAll('{p}', player).replaceAll('{q}', q);
-  return { label: TYPE_LABELS[card.type], text, player, q };
+  return { label: TYPE_LABELS[card.type], text, player, q, optional: card.text.includes('{p}') };
 }
 
 // Only counts down on 31 Dec; any other day there is no midnight to show.
@@ -128,4 +140,4 @@ function countdownStep(phase, prevMs, ms) {
   return ms <= 10000 ? 'counting' : phase;
 }
 
-if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep };
+if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep, BUNTETES };

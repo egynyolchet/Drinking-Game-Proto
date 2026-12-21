@@ -262,6 +262,7 @@ function act(type) {
 function show(v) {
   $('label').textContent = v.label;
   $('turn').textContent = v.player + ' köre';
+  $('turn').hidden = !!v.group;
   $('text').textContent = v.text;
   $('badge').hidden = !v.group;
   $('card').classList.toggle('group', !!v.group);

@@ -6,7 +6,10 @@ const seen = new Set();
 for (const c of CARDS) { const k = c.text.toLowerCase(); assert.ok(!seen.has(k), 'duplicate card: ' + c.text); seen.add(k); }
 for (const c of CARDS) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
 
-const s = newGame(['A', 'B', 'C']);
+// personal cards only, so turn-order checks don't depend on where cards for everyone land in the shuffle
+const personal = CARDS.filter(c => c.text.includes('{p}')), forAll = CARDS.find(c => !c.text.includes('{p}'));
+const game = names => Object.assign(newGame(names), { deck: personal.slice() });
+const s = game(['A', 'B', 'C']);
 const order = [];
 for (let i = 0; i < 200; i++) {
   const card = nextCard(s);
@@ -54,17 +57,21 @@ assert.strictEqual(countdownText(0), 'Boldog új évet!');
 assert.strictEqual(countdownText(-5000), 'Boldog új évet!');
 // turns follow the players, not a counter: joining or leaving mid-game must not skip or repeat anyone
 const draw = (s, k) => Array.from({ length: k }, () => nextCard(s).player);
-let t = newGame(['A', 'B', 'C']);
+let t = game(['A', 'B', 'C']);
 draw(t, 4);                                   // A B C A
 t.players.push('D');                          // D joins
 assert.deepStrictEqual(draw(t, 2), ['B', 'C'], 'join must not give A a second turn');
-t = newGame(['A', 'B', 'C']); draw(t, 2);     // A B
+t = game(['A', 'B', 'C']); draw(t, 2);     // A B
 t.players.splice(0, 1);                       // A leaves
 assert.deepStrictEqual(draw(t, 2), ['C', 'B'], 'someone leaving must not skip C');
-t = newGame(['A', 'B', 'C']); draw(t, 2);     // A B
+t = game(['A', 'B', 'C']); draw(t, 2);     // A B
 t.players.splice(1, 1);                       // B (on turn) leaves
 assert.deepStrictEqual(draw(t, 2), ['C', 'A']);
-t = newGame(['A', 'B', 'C']); draw(t, 3);     // A B C
+t = game(['A', 'B', 'C']); draw(t, 3);     // A B C
 t.players.splice(2, 1);                       // C (last in the list, on turn) leaves
 assert.deepStrictEqual(draw(t, 2), ['A', 'B']);
+// a card for everyone doesn't use up a turn: the player next in line still draws their own card
+t = newGame(['A', 'B']); t.deck = [personal[0], forAll, personal[1]]; // pop() deals from the end
+const [c1, c2, c3] = [nextCard(t), nextCard(t), nextCard(t)];
+assert.deepStrictEqual([c1.player, c2.player, c2.group, c3.player], ['A', 'B', true, 'B']);
 console.log('ok');

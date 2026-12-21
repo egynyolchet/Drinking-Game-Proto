@@ -182,7 +182,8 @@ function nextCard(state) {
   // leaving mid-game don't shift the turns; if the last player left, their successor now holds their slot
   const n = state.players.length, i = state.players.indexOf(state.last);
   const player = state.players[i === -1 ? state.slot % n : (i + 1) % n];
-  state.last = player; state.slot = state.players.indexOf(player);
+  // a card for everyone uses up nobody's turn: the player next in line taps on and then draws their own card
+  if (card.text.includes('{p}')) { state.last = player; state.slot = state.players.indexOf(player); }
   const others = state.players.filter(n => n !== player);
   const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] ?? 'valaki' : undefined; // 'valaki' if everyone else left an online game
   const text = card.text.replaceAll('{p}', player).replaceAll('{q}', q);

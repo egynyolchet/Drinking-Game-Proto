@@ -1,7 +1,9 @@
 const assert = require('node:assert');
 const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError, countdownText } = require('./game.js');
 
-assert.ok(CARDS.length >= 55, 'deck size ' + CARDS.length);
+assert.ok(CARDS.length >= 118, 'deck size ' + CARDS.length);
+const seen = new Set();
+for (const c of CARDS) { const k = c.text.toLowerCase(); assert.ok(!seen.has(k), 'duplicate card: ' + c.text); seen.add(k); }
 for (const c of CARDS) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
 
 const s = newGame(['A', 'B', 'C']);

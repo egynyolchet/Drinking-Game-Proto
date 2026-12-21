@@ -22,6 +22,18 @@ const SOHA = [
   'nem hazudtam a koromról.',
   'nem táncoltam az asztalon.',
   'nem csúsztam el a jégen részegen.',
+  'nem ébredtem fel a kanapén újév reggelén.',
+  'nem gyújtottam meg csillagszórót a lakásban.',
+  'nem ittam pezsgőt egyenesen az üvegből.',
+  'nem énekeltem karaokén.',
+  'nem mentem haza egy buliból úgy, hogy senkinek nem szóltam.',
+  'nem néztem a tűzijátékot egy háztetőről.',
+  'nem mondtam valakinek, hogy szeretem, csak mert részeg voltam.',
+  'nem hívtam fel a szüleimet éjfél után részegen.',
+  'nem fogadtam meg, hogy soha többé nem iszom.',
+  'nem ettem kebabot hajnali háromkor.',
+  'nem léptem le egy buliból éjfél előtt.',
+  'nem ittam pálinkát reggelire.',
 ];
 
 const LEGVALOSZINUBB = [
@@ -37,6 +49,18 @@ const LEGVALOSZINUBB = [
   'éjfél után az exének ír',
   'elveszíti a telefonját ma éjjel',
   'a konyhában köt ki a buli végén',
+  'elsőként kiborítja az italát',
+  'éjfélkor épp a mosdóban lesz',
+  'holnap semmire nem emlékszik',
+  'az egész tűzijátékot a telefonján keresztül nézi',
+  'elsőként kezd el táncolni',
+  'jövőre összeházasodik',
+  'jövőre külföldre költözik',
+  'jövőre híres lesz',
+  'elalszik a taxiban hazafelé',
+  'mindenkit meghív magához jövő szilveszterre',
+  'jövőre lefut egy maratont',
+  'elrontja a visszaszámlálást éjfélkor',
 ];
 
 const FELADAT = [
@@ -54,6 +78,20 @@ const FELADAT = [
   '{p} és {q}: kő-papír-olló, három nyert körig. A vesztes iszik.',
   '{p}, beszélj egy percig kizárólag rímekben. Ha elrontod, igyál.',
   '{p}, mondj egy titkot, amit még senki nem tud erről az emberről: {q}.',
+  '{p}, adj elő egy reklámot a poharadban lévő italról!',
+  '{p}, mutasd meg pantomimmel, mit csináltál tavaly szilveszterkor!',
+  '{p} és {q}: nézzetek egymás szemébe! Aki először nevet, iszik.',
+  '{p}, mondj három dolgot magadról, amiből az egyik hazugság! Aki rosszul tippel, iszik.',
+  '{p} és {q}, cseréljetek italt, és igyatok egy kortyot!',
+  '{p}, hívj fel valakit a telefonodból, és kívánj neki boldog új évet!',
+  '{p}, tarts egyperces beszédet az elmúlt évről, mintha Oscar-díjat vennél át!',
+  '{p}, csinálj 10 guggolást, aztán koccints mindenkivel!',
+  '{p}, számolj vissza 50-től hetesével! Ha elrontod, igyál.',
+  '{p}, mutasd meg a legutóbbi fotót a telefonodon!',
+  '{p} és {q}: táncoljatok egy lassút a következő kártyáig!',
+  '{p}, mesélj el egy viccet! Ha senki nem nevet, igyál.',
+  '{p}, utánozd egy híres ember újévi beszédét!',
+  '{p}, igyál egy kortyot úgy, hogy nem használod a kezed!',
 ];
 
 const SZABALY = [
@@ -67,6 +105,16 @@ const SZABALY = [
   'Éjfélig tilos bárkit a nevén szólítani. Aki mégis, iszik.',
   '{p} lett a Hüvelykujj Királya: ha az asztalra teszi a hüvelykujját, mindenki követi. Az utolsó iszik.',
   'Éjfélig minden mondatot úgy kell kezdeni, hogy „Boldog új évet”. Aki elfelejti, iszik.',
+  'Éjfélig mindenki csak suttogva beszélhet. Aki hangosan szól, iszik.',
+  '{p} lett a Szabályalkotó: most kitalál egy új szabályt, ami éjfélig érvényes.',
+  'Éjfélig tilos káromkodni. Aki mégis, iszik.',
+  'Éjfélig mindenki csak feltartott kisujjal ihat. Aki elfelejti, iszik.',
+  '{p} lett a Pohárnok: éjfélig ő tölt mindenkinek italt.',
+  'Éjfélig tilos kimondani azt, hogy „szilveszter”. Aki mégis, iszik.',
+  'Éjfélig mindenki angol akcentussal beszél. Aki elfelejti, iszik.',
+  'Éjfélig aki azt kérdezi, hogy „mi?”, iszik.',
+  'Éjfélig koccintáskor mindenki mond egy kívánságot 2027-re. Aki elfelejti, iszik.',
+  '{p} lett a DJ: éjfélig ő választja a zenét. Aki panaszkodik, iszik.',
 ];
 
 const EVEK = [
@@ -80,6 +128,18 @@ const EVEK = [
   'Aki 2026-ban beleszeretett valakibe, iszik.',
   'Mindenki mondja el egy szóban, milyen volt 2026. Aki a leglassabb, iszik.',
   '{p}, mi lesz a 2027-es fogadalmad? Mindenki, aki szerint nem fogod betartani, iszik.',
+  'Aki 2026-ban új telefont vett, iszik.',
+  'Aki 2026-ban új sportba kezdett, iszik.',
+  '{p}, melyik volt 2026 legjobb dala? Énekelj el belőle egy sort!',
+  'Aki 2026-ban koncerten vagy fesztiválon volt, iszik.',
+  '{p}, mi volt 2026 legnagyobb meglepetése számodra?',
+  'Aki 2026-ban új háziállatot kapott, iszik.',
+  'Aki 2026-ban legalább egyszer elkésett a munkából, iszik.',
+  '{p}, kinek köszönnéd meg 2026-ot? Igyatok rá együtt!',
+  'Aki már tudja, hol tölti 2027 nyarát, iszik.',
+  '{p}, ha 2027 egy film lenne, mi lenne a címe?',
+  'Aki 2026-ban vizsgázott vagy diplomát szerzett, iszik.',
+  '{p}, mondj egy dolgot, amit 2027-ben először fogsz kipróbálni! Mindenki koccint rá.',
 ];
 
 // Drawn when the player opts out of a card that names them.

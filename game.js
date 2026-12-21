@@ -172,18 +172,22 @@ function shuffle(arr) {
 }
 
 function newGame(players) {
-  return { players, turn: 0, deck: shuffle(CARDS) };
+  return { players, last: null, slot: 0, deck: shuffle(CARDS) };
 }
 
 function nextCard(state) {
   if (!state.deck.length) state.deck = shuffle(CARDS);
   const card = state.deck.pop();
-  const player = state.players[state.turn % state.players.length];
-  state.turn++;
+  // the next player is whoever follows the last one in the current list, so people joining or
+  // leaving mid-game don't shift the turns; if the last player left, their successor now holds their slot
+  const n = state.players.length, i = state.players.indexOf(state.last);
+  const player = state.players[i === -1 ? state.slot % n : (i + 1) % n];
+  // a card for everyone uses up nobody's turn: the player next in line taps on and then draws their own card
+  if (card.text.includes('{p}')) { state.last = player; state.slot = state.players.indexOf(player); }
   const others = state.players.filter(n => n !== player);
   const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] ?? 'valaki' : undefined; // 'valaki' if everyone else left an online game
   const text = card.text.replaceAll('{p}', player).replaceAll('{q}', q);
-  return { label: TYPE_LABELS[card.type], text, player, q, optional: card.text.includes('{p}') };
+  return { label: TYPE_LABELS[card.type], text, player, q, optional: card.text.includes('{p}'), group: !card.text.includes('{p}') };
 }
 
 // Only counts down on 31 Dec; any other day there is no midnight to show.

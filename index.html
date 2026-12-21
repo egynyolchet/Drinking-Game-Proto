@@ -72,6 +72,12 @@
   .deck span { position: absolute; inset: 0; border-radius: 8px; }
   .deck span:nth-child(1) { transform: translate(4px, 4px) rotate(4deg); }
   .deck span:nth-child(2) { transform: translate(2px, 2px) rotate(-3deg); }
+  /* a card for everyone: red glowing frame and a badge */
+  .card.group .front { border-color: #ff3b5c; animation: glow 1.8s ease-in-out infinite alternate;
+                       box-shadow: 0 20px 50px #00000080, 0 0 18px #ff3b5c99, 0 0 40px #ff3b5c44, inset 0 0 24px #ff3b5c22; }
+  @keyframes glow { to { box-shadow: 0 20px 50px #00000080, 0 0 30px #ff3b5ccc, 0 0 70px #ff3b5c66, inset 0 0 32px #ff3b5c38; } }
+  .badge { align-self: center; background: #d7263d; color: #fff; font-weight: 800; font-size: .85rem;
+           letter-spacing: .12em; text-transform: uppercase; padding: 4px 14px; border-radius: 999px; }
   .label { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-size: 1rem; font-weight: 700; }
   .turn { color: var(--muted); font-size: 1.1rem; overflow-wrap: anywhere; }
   .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.6rem, 5.5vw, 2.6rem);
@@ -111,7 +117,7 @@
     .row button { padding: 10px; }
     #reset { order: 9; }
   }
-  @media (prefers-reduced-motion: reduce) { .card.deal, .card.deal .inner, #count.pulse { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .card.deal, .card.deal .inner, #count.pulse, .card.group .front { animation: none; } }
 </style>
 </head>
 <body>
@@ -159,6 +165,7 @@
       <div class="card" id="card">
         <span class="inner">
           <span class="face front" aria-live="polite">
+            <span class="badge" id="badge" hidden>Közös kártya</span>
             <span class="label" id="label"></span>
             <span class="turn" id="turn"></span>
             <span class="text" id="text"></span>
@@ -178,7 +185,7 @@
     </div>
   </section>
 </main>
-<div id="version">v1.5</div><!-- bump on every release -->
+<div id="version">v1.6</div><!-- bump on every release -->
 
 <div id="overlay" role="dialog" aria-modal="true" aria-label="Éjféli visszaszámlálás" hidden>
   <div id="count" aria-live="assertive"></div>
@@ -235,23 +242,30 @@ $('add-form').onsubmit = e => {
 $('start').onclick = startGame;
 
 // ---- the game (runs on the one phone, or on the host) ----
-function startGame() { game = newGame(players); screen('game'); next(); }
-function next() { view = { ...nextCard(game), seq: ++seq }; update(); }
+const READ_MS = 20000; // a punishment stays on screen at least this long, so everyone can read it
+let dealtAt = 0, lockUntil = 0, lockSeq;
+function startGame() { game = newGame(players); lockUntil = 0; screen('game'); next(); }
+function next() { view = { ...nextCard(game), seq: ++seq }; dealtAt = Date.now(); update(); }
 function punish() {
   if (!view.optional) return;
-  view = { ...view, label: 'Büntetés', text: BUNTETES[Math.floor(Math.random() * BUNTETES.length)], optional: false };
+  view = { ...view, label: 'Büntetés', text: BUNTETES[Math.floor(Math.random() * BUNTETES.length)], optional: false, punished: true };
   update();
 }
 function update() { show(view); if (net && net.host) broadcast(); }
 function act(type) {
   if (net && !net.host) net.conn.send({ type });
-  else if (type === 'skip') punish(); else next();
+  else if (type === 'skip') punish();
+  // the host checks too, so a guest can't skip the reading time; 800 ms stops a double tap dealing twice
+  else if (Date.now() >= lockUntil && Date.now() - dealtAt > 800) next();
 }
 
 function show(v) {
   $('label').textContent = v.label;
   $('turn').textContent = v.player + ' köre';
+  $('turn').hidden = !!v.group;
   $('text').textContent = v.text;
+  $('badge').hidden = !v.group;
+  $('card').classList.toggle('group', !!v.group);
   // online, only the player on turn moves the game on
   const mine = !net || v.player === net.me;
   $('accept').hidden = $('skip').hidden = !(mine && v.optional);
@@ -259,6 +273,8 @@ function show(v) {
   $('wait').hidden = mine;
   $('wait').textContent = v.player + ' lép tovább…';
   $('reset').textContent = net ? 'Kilépés' : 'Új játék';
+  if (v.punished && lockSeq !== v.seq) { lockSeq = v.seq; lockUntil = Date.now() + READ_MS; }
+  showLock();
   if (v.seq === shownSeq) return;
   shownSeq = v.seq;
   const card = $('card'), d = $('deck').getBoundingClientRect(), r = card.getBoundingClientRect();
@@ -267,7 +283,12 @@ function show(v) {
   card.style.setProperty('--dy', (d.top + d.height / 2) - (r.top + r.height / 2) + 'px');
   void card.offsetWidth; card.classList.add('deal');
 }
-$('card').onclick = () => { if (!$('next').hidden) act('next'); };
+function showLock() {
+  const left = Math.ceil((lockUntil - Date.now()) / 1000);
+  $('next').disabled = left > 0;
+  $('next').textContent = left > 0 ? 'Következő (' + left + ')' : 'Következő';
+}
+$('card').onclick = () => { if (!$('next').hidden && !$('next').disabled) act('next'); };
 $('next').onclick = $('accept').onclick = () => act('next');
 $('skip').onclick = () => act('skip');
 $('reset').onclick = () => { if (net) location.reload(); else { renderList(); screen('local'); } };
@@ -384,6 +405,7 @@ let phase = 'idle', prevMs, lastShown;
 
 function tick() {
   const now = new Date();
+  if (lockUntil) showLock();
   $('clock').textContent = countdownText(YEAR_END - now);
   const ms = testEnd ? testEnd - now : msToMidnight(now); // Infinity once it's 1 Jan
   const was = phase;

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-21T20:47:42.007Z",
+        "reason": "User explicitly asked for a red glowing frame on group cards; the gold countdown glow is part of the NYE theme"
+      }
+    ]
+  }
+}

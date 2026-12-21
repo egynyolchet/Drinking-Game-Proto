@@ -254,6 +254,16 @@ const peerArg = new URLSearchParams(location.search).get('peer');
 // shortcut: ?peer=host:port points at a self-run PeerServer (used for testing); default is the free public PeerJS server
 const PEER_OPTS = peerArg ? { host: peerArg.split(':')[0], port: +peerArg.split(':')[1], path: '/', secure: false } : {};
 
+// Losing the PeerJS server only stops new people joining; phones already connected keep talking directly.
+const SERVER_LOST = ['network', 'disconnected', 'server-error', 'socket-error', 'socket-closed'];
+function onPeerError(e, msg) {
+  if (net && net.connected && SERVER_LOST.includes(e.type)) return;
+  fail(msg);
+}
+function keepServer(peer) {
+  peer.on('disconnected', () => setTimeout(() => { if (net && net.peer === peer && !peer.destroyed) peer.reconnect(); }, 3000));
+}
+
 function fail(msg) {
   if (!net) return;
   const p = net.peer; net = null; p.destroy();
@@ -281,7 +291,9 @@ $('create').onclick = () => {
   const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
   const peer = new Peer(ROOM_PREFIX + code, PEER_OPTS);
   net = { host: true, me, peer, conns: new Map() };
+  keepServer(peer);
   peer.on('open', () => {
+    net.connected = true;
     players.length = 0; players.push(me);
     $('room').textContent = code;
     screen('lobby'); renderLobby();
@@ -297,13 +309,13 @@ $('create').onclick = () => {
       if (game && view.player === n) next(); else broadcast(); // don't leave the game stuck on someone who left
     });
   });
-  peer.on('error', e => fail(e.type === 'unavailable-id' ? 'Ez a kód foglalt, próbáld újra!' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
+  peer.on('error', e => onPeerError(e, e.type === 'unavailable-id' ? 'Ez a kód foglalt, próbáld újra!' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
 };
 $('go').onclick = () => { startGame(); };
 
 // Messages from guests are untrusted: check who sent them and what the game allows.
 function onGuestMessage(conn, msg) {
-  if (!msg || typeof msg !== 'object') return;
+  if (!net || !msg || typeof msg !== 'object') return; // net is null once this phone has left
   const name = net.conns.get(conn);
   if (msg.type === 'join' && !name) {
     const err = nameError(players, msg.name);
@@ -326,13 +338,15 @@ $('join-form').onsubmit = e => {
   net = { host: false, me, peer };
   peer.on('open', () => {
     const conn = net.conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
-    conn.on('open', () => conn.send({ type: 'join', name: me }));
+    conn.on('open', () => { net.connected = true; conn.send({ type: 'join', name: me }); });
     conn.on('data', onHostMessage);
     conn.on('close', () => fail('Megszakadt a kapcsolat a házigazdával.'));
   });
-  peer.on('error', e => fail(e.type === 'peer-unavailable' ? 'Nincs ilyen szoba.' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
+  keepServer(peer);
+  peer.on('error', e => onPeerError(e, e.type === 'peer-unavailable' ? 'Nincs ilyen szoba.' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
 };
 function onHostMessage(msg) {
+  if (!net || !msg) return; // a late message after leaving must not reopen the game without its online state
   if (msg.type === 'error') return fail(msg.msg);
   if (msg.type !== 'state' || !Array.isArray(msg.players)) return;
   players.length = 0; players.push(...msg.players);

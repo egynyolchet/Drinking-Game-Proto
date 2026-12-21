@@ -92,7 +92,7 @@
 </style>
 </head>
 <body>
-<div id="clock" aria-label="Pontos idő">--:--:--</div>
+<div id="clock" aria-label="Hátralévő idő az év végéig">--:--:--</div>
 
 <main>
   <section id="setup">
@@ -345,7 +345,7 @@ let phase = 'idle', prevMs, lastShown;
 
 function tick() {
   const now = new Date();
-  $('clock').textContent = now.toLocaleTimeString('hu-HU', { hour12: false });
+  $('clock').textContent = countdownText(YEAR_END - now);
   const ms = testEnd ? testEnd - now : msToMidnight(now); // Infinity once it's 1 Jan
   const was = phase;
   phase = countdownStep(phase, prevMs, ms); prevMs = ms;

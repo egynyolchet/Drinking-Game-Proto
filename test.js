@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError } = require('./game.js');
+const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError, countdownText } = require('./game.js');
 
 assert.ok(CARDS.length >= 55, 'deck size ' + CARDS.length);
 for (const c of CARDS) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
@@ -43,4 +43,10 @@ assert.ok(nameError(Array.from({ length: 10 }, (_, i) => 'J' + i), 'Új'));
 assert.ok(nameError([], 'x'.repeat(21)));
 assert.ok(nameError([], 42));
 assert.strictEqual(nameError(['Anna'], 'Bence'), '');
+// corner counter: time left until 2026.12.31 23:59:59 is over
+assert.strictEqual(countdownText(10 * 86400000 + 3723000), '10 nap 01:02:03');
+assert.strictEqual(countdownText(59000), '00:00:59');
+assert.strictEqual(countdownText(1500), '00:00:02');   // matches the big 10 s countdown (rounds up)
+assert.strictEqual(countdownText(0), 'Boldog új évet!');
+assert.strictEqual(countdownText(-5000), 'Boldog új évet!');
 console.log('ok');

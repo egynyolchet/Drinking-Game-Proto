@@ -185,7 +185,7 @@
     </div>
   </section>
 </main>
-<div id="version">v1.7</div><!-- bump on every release -->
+<div id="version">v1.8</div><!-- bump on every release -->
 
 <div id="overlay" role="dialog" aria-modal="true" aria-label="Éjféli visszaszámlálás" hidden>
   <div id="count" aria-live="assertive"></div>
@@ -242,7 +242,7 @@ $('add-form').onsubmit = e => {
 $('start').onclick = startGame;
 
 // ---- the game (runs on the one phone, or on the host) ----
-const READ_MS = 20000; // a punishment stays on screen at least this long, so everyone can read it
+const READ_MS = 10000; // a punishment stays on screen at least this long, so everyone can read it
 let dealtAt = 0, lockUntil = 0, lockSeq;
 function startGame() { game = newGame(players); lockUntil = 0; screen('game'); next(); }
 function next() { view = { ...nextCard(game), seq: ++seq }; dealtAt = Date.now(); update(); }

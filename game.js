@@ -154,13 +154,154 @@ const BUNTETES = [
   'Igyál kettőt, és a következő körödig mindenkit Felségnek szólítasz.',
 ];
 
-const CARDS = [
-  ...SOHA.map(t => ({ type: 'soha', text: 'Én még soha ' + t + ' Aki már igen, iszik.' })),
-  ...LEGVALOSZINUBB.map(t => ({ type: 'legvaloszinubb', text: 'Kinél a legvalószínűbb, hogy ' + t + '? Háromra mindenki mutasson! Akire a legtöbben mutatnak, iszik.' })),
-  ...FELADAT.map(text => ({ type: 'feladat', text })),
-  ...SZABALY.map(text => ({ type: 'szabaly', text })),
-  ...EVEK.map(text => ({ type: 'evek', text })),
+// Spicy mode (18+): flirty and cheeky, never explicit. Dares that involve touching someone always say
+// "valakivel, aki benne van", because only the player on turn can skip a card, not the other person.
+const SPICY_SOHA = [
+  'nem csókolóztam két emberrel ugyanazon az estén.',
+  'nem küldtem pikáns üzenetet rossz embernek.',
+  'nem randiztam két emberrel egyszerre.',
+  'nem csókolóztam senkivel ebből a társaságból.',
+  'nem flörtöltem senkivel csak azért, hogy ingyen italt kapjak.',
+  'nem aludtam senkinél az első randi után.',
+  'nem voltam szerelmes a legjobb barátom párjába.',
+  'nem csókoltam meg olyasvalakit, akinek a nevét sem tudtam.',
+  'nem szólítottam a páromat az exem nevén.',
+  'nem küldtem pikáns fotót magamról.',
+  'nem randiztam senkivel, akit társkereső appon ismertem meg.',
+  'nem ghostoltam senkit egy randi után.',
+  'nem hazudtam arról, hány partnerem volt.',
+  'nem csókolóztam nyilvános helyen úgy, hogy mindenki minket bámult.',
+  'nem tettem úgy, mintha nem venném észre, hogy valaki flörtöl velem.',
+  'nem voltam féltékeny a párom egyik barátjára.',
+  'nem csókolóztam egy buliban a fürdőszobában.',
+  'nem vallottam szerelmet részegen.',
+  'nem kezdeményeztem csókot.',
+  'nem néztem meg az exem új párjának a profilját.',
+  'nem maradtam reggelig olyasvalakinél, akit aznap este ismertem meg.',
+  'nem játszottam üvegezést.',
+  'nem randiztam a kollégámmal.',
+  'nem töröltem ki üzeneteket, hogy a párom ne lássa őket.',
+  'nem feküdtem le senkivel az első randin.',
+  'nem jöttem össze újra egy exemmel.',
+  'nem csábítottam el senkit a táncparketten.',
+  'nem mentem haza reggel valaki más ruhájában.',
+  'nem írtam szerelmes verset senkinek.',
+  'nem szakítottam senkivel üzenetben.',
 ];
+
+const SPICY_LEGVALOSZINUBB = [
+  'ma este csókot csen valakitől',
+  'titkos viszonyba kezd',
+  'ma este megszerzi valakinek a telefonszámát',
+  'az exével tölti az éjfélt',
+  'részegen házasodik meg Las Vegasban',
+  'ma éjjel egy egyéjszakás kalandba keveredik',
+  'flörtöl a taxisofőrrel hazafelé',
+  'jövőre neki lesz a legtöbb randija',
+  'ma éjjel pikáns üzenetet küld valakinek',
+  'beleszeret a legjobb barátjába',
+  'társkereső appon találja meg a nagy Őt',
+  'egyszerre két emberrel randizik',
+  'a buli végén valakinek az ölében köt ki',
+  'éjfélkor póló nélkül táncol',
+  'ma este csókolózik valakivel ebből a társaságból',
+  'ő csókol a legjobban a társaságban',
+  'ő a leghangosabb a hálószobában',
+  'neki van a legtöbb exe',
+  'ma este féltékenységi jelenetet rendez',
+  'elsőként talál csókpartnert éjfélre',
+  'titokban szerelmes valakibe ebből a társaságból',
+  'jövőre visszamegy az exéhez',
+  'ma este rossz embernek küld szerelmes üzenetet',
+  'most a legmerészebb fehérneműt viseli',
+  'jövőre egy hírességgel randizik',
+];
+
+const SPICY_FELADAT = [
+  '{p}, mondd el, ki a legvonzóbb ember ebben a szobában!',
+  '{p}, mesélj el részletesen a legjobb csókodról!',
+  '{p}, válassz valakit, aki benne van, és adj neki egy puszit az arcára!',
+  '{p}, vesd be a legjobb csábító pillantásodat {q} felé!',
+  '{p}, olvasd fel hangosan az utolsó flörtölős üzenetedet!',
+  '{p}, mondd el, milyen volt a legkínosabb randid!',
+  '{p}, mondj egy bókot {q} számára a legszexibb hangodon!',
+  '{p}, táncolj fél percig a lehető legcsábítóbban!',
+  '{p} és {q}: ha mindketten benne vagytok, fogjátok egymás kezét a következő kártyáig! Ha nem, mindketten isztok.',
+  '{p}, mondd el, mi az első dolog, amit valakin észreveszel!',
+  '{p}, mutasd meg, hogyan szólítanál le valakit egy bárban! A célpont: {q}.',
+  '{p}, áruld el, ki volt az első szerelmed!',
+  '{p}, küldj az exednek egy „Boldog új évet!” üzenetet!',
+  '{p}, mondj el egy pikáns titkot magadról!',
+  '{p}, rangsorold a jelenlévőket aszerint, ki flörtöl a legjobban!',
+  '{p}, mondd el, mi lenne a társkereső profilod első mondata!',
+  '{p}, mutasd meg a saját kezeden, hogyan csókolsz!',
+  '{p}, mondd el, melyik híresség lenne az egyéjszakás kalandod!',
+  '{p}, súgj valami pikánsat a jobb oldali szomszédod fülébe!',
+  '{p}, igyál egy kortyot {q} poharából, és közben nézz mélyen a szemébe!',
+  '{p}, mondd el, mi a legmerészebb hely, ahol valaha csókolóztál!',
+  '{p}, adj elő egy drámai szerelmi vallomást {q} felé!',
+  '{p}, áruld el, melyik a kedvenc testrészed magadon!',
+  '{p}, vegyél le egy ruhadarabot! Egy zokni is megteszi.',
+  '{p}, válassz valakit, aki benne van, és táncoljatok szorosan egy dal erejéig!',
+  '{p}, tervezz meg egy percben egy tökéletes randit {q} számára!',
+  '{p}, áruld el, kivel csókolóznál szívesen ebből a társaságból!',
+  '{p}, mutasd meg a legutóbbi szelfidet, amit senkinek nem küldtél el!',
+  '{p}, mondd el egy szóban, mi a legnagyobb fantáziád!',
+  '{p} és {q}: kő-papír-olló! A vesztes elmondja, kibe volt utoljára szerelmes.',
+];
+
+const SPICY_SZABALY = [
+  'Éjfélig aki elpirul, iszik.',
+  '{p} lett a Bókkirály: éjfélig akit megdicsér, iszik.',
+  'Éjfélig minden koccintásnál bókot kell mondani a másiknak. Aki elfelejti, iszik.',
+  'Éjfélig aki kimondja az exe nevét, iszik.',
+  'Éjfélig tilos kimondani azt, hogy „szerelem”. Aki mégis, kettőt iszik.',
+  '{p} és {q} éjfélig álpár: egymást csak úgy szólíthatják, hogy „drágám”. Aki elfelejti, iszik.',
+  'Éjfélig aki társkereső appot nyit meg, hármat iszik.',
+  'Éjfélig mindenki csak kacsintva koccinthat. Aki elfelejti, iszik.',
+  '{p} lett a Szívtipró: éjfélig aki nem nevet a viccein, iszik.',
+  'Éjfélig aki a saját párjáról beszél, iszik.',
+  'Éjfélig minden kérdésre flörtölős hangon kell válaszolni. Aki elfelejti, iszik.',
+  '{p} lett a Kérdező: éjfélig bárkinek feltehet egy pikáns kérdést. Aki nem válaszol, iszik.',
+  'Éjfélig tilos kimondani azt, hogy „szexi”. Aki mégis, iszik.',
+  'Éjfélig minden puszi vagy csók után mindkét fél iszik.',
+  '{p} lett a Párkereső: most összepárosít két embert, akiknek éjfélig együtt kell inniuk.',
+];
+
+const SPICY_EVEK = [
+  'Aki 2026-ban első randin volt, iszik.',
+  'Aki tavaly szilveszter óta csókolózott valakivel, iszik.',
+  'Aki 2026-ban szakított valakivel, iszik.',
+  '{p}, ki volt 2026-ban a legnagyobb crushod?',
+  'Aki 2026-ban használt társkereső appot, iszik.',
+  '{p}, milyen volt a legforróbb randid 2026-ban?',
+  'Aki 2026-ban összefutott az exével egy buliban, iszik.',
+  '{p}, mondj egy pikáns fogadalmat 2027-re!',
+  'Aki 2026-ban virágot kapott valakitől, iszik.',
+  'Aki 2026-ban olyasvalakibe szeretett bele, aki nem szerette vissza, iszik.',
+  '{p}, kivel csókolóznál szívesen 2027 első perceiben?',
+  'Aki 2026-ban ghostolt valakit, iszik.',
+  'Aki 2026-ban pikáns üzenetet küldött, iszik.',
+  '{p}, kinek a telefonszámát szereznéd meg legszívesebben 2027-ben?',
+  'Aki 2026-ban flörtölt valakivel a munkahelyén, iszik.',
+  'Aki 2026-ban egy éjszakára hazavitt valakit, iszik.',
+  '{p}, jósold meg, kinek lesz a legtöbb randija 2027-ben a társaságból!',
+  'Aki 2026-ban Valentin-napon randizott, iszik.',
+  '{p}, mi volt a legmerészebb dolog, amit 2026-ban a szerelemért tettél?',
+  'Aki most szingli, iszik, és koccint a többi szinglivel!',
+];
+
+function buildDeck(soha, legvaloszinubb, feladat, szabaly, evek) {
+  return [
+    ...soha.map(t => ({ type: 'soha', text: 'Én még soha ' + t + ' Aki már igen, iszik.' })),
+    ...legvaloszinubb.map(t => ({ type: 'legvaloszinubb', text: 'Kinél a legvalószínűbb, hogy ' + t + '? Háromra mindenki mutasson! Akire a legtöbben mutatnak, iszik.' })),
+    ...feladat.map(text => ({ type: 'feladat', text })),
+    ...szabaly.map(text => ({ type: 'szabaly', text })),
+    ...evek.map(text => ({ type: 'evek', text })),
+  ];
+}
+const CARDS = buildDeck(SOHA, LEGVALOSZINUBB, FELADAT, SZABALY, EVEK);
+const SPICY_CARDS = buildDeck(SPICY_SOHA, SPICY_LEGVALOSZINUBB, SPICY_FELADAT, SPICY_SZABALY, SPICY_EVEK).map(c => ({ ...c, spicy: true }));
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -171,12 +312,13 @@ function shuffle(arr) {
   return a;
 }
 
-function newGame(players) {
-  return { players, last: null, slot: 0, deck: shuffle(CARDS) };
+function newGame(players, spicy = false) {
+  const pool = spicy ? [...CARDS, ...SPICY_CARDS] : CARDS; // spicy mode mixes both decks
+  return { players, last: null, slot: 0, pool, deck: shuffle(pool) };
 }
 
 function nextCard(state) {
-  if (!state.deck.length) state.deck = shuffle(CARDS);
+  if (!state.deck.length) state.deck = shuffle(state.pool);
   const card = state.deck.pop();
   // the next player is whoever follows the last one in the current list, so people joining or
   // leaving mid-game don't shift the turns; if the last player left, their successor now holds their slot
@@ -187,7 +329,7 @@ function nextCard(state) {
   const others = state.players.filter(n => n !== player);
   const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] ?? 'valaki' : undefined; // 'valaki' if everyone else left an online game
   const text = card.text.replaceAll('{p}', player).replaceAll('{q}', q);
-  return { label: TYPE_LABELS[card.type], text, player, q, optional: card.text.includes('{p}'), group: !card.text.includes('{p}') };
+  return { label: (card.spicy ? '🌶️ ' : '') + TYPE_LABELS[card.type], spicy: !!card.spicy, text, player, q, optional: card.text.includes('{p}'), group: !card.text.includes('{p}') };
 }
 
 // Only counts down on 31 Dec; any other day there is no midnight to show.
@@ -224,4 +366,4 @@ function countdownStep(phase, prevMs, ms) {
   return ms <= 10000 ? 'counting' : phase;
 }
 
-if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError, countdownText, YEAR_END };
+if (typeof module !== 'undefined') module.exports = { CARDS, SPICY_CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError, countdownText, YEAR_END };

@@ -1,10 +1,12 @@
 const assert = require('node:assert');
-const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError, countdownText } = require('./game.js');
+const { CARDS, SPICY_CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError, countdownText } = require('./game.js');
 
 assert.ok(CARDS.length >= 118, 'deck size ' + CARDS.length);
+assert.ok(SPICY_CARDS.length >= 120, 'spicy deck size ' + SPICY_CARDS.length);
+const ALL = [...CARDS, ...SPICY_CARDS]; // every rule on card text holds for spicy cards too
 const seen = new Set();
-for (const c of CARDS) { const k = c.text.toLowerCase(); assert.ok(!seen.has(k), 'duplicate card: ' + c.text); seen.add(k); }
-for (const c of CARDS) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
+for (const c of ALL) { const k = c.text.toLowerCase(); assert.ok(!seen.has(k), 'duplicate card: ' + c.text); seen.add(k); }
+for (const c of ALL) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
 
 // personal cards only, so turn-order checks don't depend on where cards for everyone land in the shuffle
 const personal = CARDS.filter(c => c.text.includes('{p}')), forAll = CARDS.find(c => !c.text.includes('{p}'));
@@ -22,7 +24,7 @@ assert.deepStrictEqual(order.slice(0, 4), ['A', 'B', 'C', 'A']);
 assert.strictEqual(msToMidnight(new Date(2026, 11, 31, 23, 59, 50)), 10000);
 assert.strictEqual(msToMidnight(new Date(2027, 0, 1, 0, 0, 5)), Infinity);
 assert.strictEqual(msToMidnight(new Date(2026, 11, 21)), Infinity);
-for (const c of CARDS) assert.ok(!/\}-/.test(c.text), 'suffix on placeholder: ' + c.text);
+for (const c of ALL) assert.ok(!/\}-/.test(c.text), 'suffix on placeholder: ' + c.text);
 // countdownStep(phase, prevMs, ms): midnight must not be missed if the tab slept through the last 10 s
 assert.strictEqual(countdownStep('idle', undefined, Infinity), 'idle');   // opened on 1 Jan / any other day
 assert.strictEqual(countdownStep('idle', 3600000, Infinity), 'done');     // slept from 23:00 past midnight
@@ -41,7 +43,7 @@ for (let i = 0; i < 100; i++) {
   assert.strictEqual(c.group, !c.optional, 'group = a card for everyone: ' + c.text);
 }
 assert.ok(BUNTETES.length >= 5);
-assert.ok(!CARDS.some(c => /vagy igyá|Ha nem mere|Ha nem megy/.test(c.text)), 'inline forfeit left');
+assert.ok(!ALL.some(c => /vagy igyá|Ha nem mere|Ha nem megy/.test(c.text)), 'inline forfeit left');
 // names: also the trust boundary for people joining online
 assert.ok(nameError([], '   '));
 assert.ok(nameError(['Anna'], ' anna '));
@@ -74,4 +76,12 @@ assert.deepStrictEqual(draw(t, 2), ['A', 'B']);
 t = newGame(['A', 'B']); t.deck = [personal[0], forAll, personal[1]]; // pop() deals from the end
 const [c1, c2, c3] = [nextCard(t), nextCard(t), nextCard(t)];
 assert.deepStrictEqual([c1.player, c2.player, c2.group, c3.player], ['A', 'B', true, 'B']);
+// spicy mode mixes the spicy cards in; the normal game never deals one
+const plain = newGame(['A', 'B']), hot = newGame(['A', 'B'], true);
+const dealt = (g, k) => Array.from({ length: k }, () => nextCard(g));
+assert.ok(!dealt(plain, 400).some(c => c.spicy), 'spicy card in a normal game');
+const hotCards = dealt(hot, 400);
+assert.ok(hotCards.some(c => c.spicy) && hotCards.some(c => !c.spicy), 'spicy mode mixes both decks');
+assert.ok(hotCards.filter(c => c.spicy).every(c => c.label.startsWith('🌶️')), 'spicy cards are marked');
+for (const c of hotCards) assert.ok(!/undefined|\{/.test(c.text), c.text);
 console.log('ok');

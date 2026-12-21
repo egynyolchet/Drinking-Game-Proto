@@ -41,6 +41,8 @@
   li button { margin-right: -10px; padding: 4px 10px; background: transparent; color: var(--muted); font-size: 1.1rem; }
   .wide { width: 100%; font-size: 1.4rem; padding: 18px; }
   #me { width: 100%; margin-bottom: 12px; }
+  .spicy { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; cursor: pointer; }
+  .spicy input { flex: none; width: 22px; height: 22px; padding: 0; accent-color: #ff3b5c; }
   #code { text-transform: uppercase; letter-spacing: .2em; }
   .or { text-align: center; color: var(--muted); margin: 20px 0; }
   .link { display: block; margin: 28px auto 0; background: none; color: var(--muted); text-decoration: underline; }
@@ -99,10 +101,12 @@
   /* phone on its side: card left, deck + buttons in a column on the right, no scrolling */
   @media (orientation: landscape) and (max-height: 520px) {
     body { padding: 10px 16px; }
-    h1 { font-size: 1.8rem; margin: 0 0 4px; }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
     .sub { margin: 0 0 12px; font-size: .95rem; }
     input, .wide { padding: 10px 14px; font-size: 1.1rem; }
-    .or { margin: 8px 0; }
+    .or { margin: 4px 0; }
+    .spicy { margin-bottom: 8px; }
+    #me { margin-bottom: 8px; }
     .link { margin-top: 12px; }
     .room { font-size: 4rem; }
     #version { padding-top: 4px; }
@@ -128,6 +132,7 @@
     <h1>Szilveszteri ivós játék</h1>
     <p class="sub">Mindenki a saját telefonján játszik. Hozz létre egy szobát, vagy csatlakozz a barátaid kódjával!</p>
     <input id="me" placeholder="A neved" maxlength="20" autocomplete="off" aria-label="A neved">
+    <label class="spicy"><input type="checkbox" id="spicy"> 🌶️ Spicy mód (18+)</label>
     <button class="primary wide" id="create">Szoba létrehozása</button>
     <p class="or">vagy</p>
     <form id="join-form">
@@ -153,6 +158,7 @@
     <p class="sub">Szobakód</p>
     <div class="room" id="room"></div>
     <p class="sub">Küldd el a kódot a többieknek!</p>
+    <p class="sub" id="spicy-note" hidden>🌶️ Spicy mód: pikánsabb kártyák is lesznek (18+)</p>
     <ul id="members"></ul>
     <button class="primary wide" id="go" hidden disabled>Indulás 🥂</button>
     <p class="sub" id="waiting" hidden>Várjuk, hogy a házigazda elindítsa a játékot…</p>
@@ -244,7 +250,7 @@ $('start').onclick = startGame;
 // ---- the game (runs on the one phone, or on the host) ----
 const READ_MS = 10000; // a punishment stays on screen at least this long, so everyone can read it
 let dealtAt = 0, lockUntil = 0, lockSeq;
-function startGame() { game = newGame(players); lockUntil = 0; screen('game'); next(); }
+function startGame() { game = newGame(players, $('spicy').checked); lockUntil = 0; screen('game'); next(); }
 function next() { view = { ...nextCard(game), seq: ++seq }; dealtAt = Date.now(); update(); }
 function punish() {
   if (!view.optional) return;
@@ -323,10 +329,11 @@ function myName() {
 function renderLobby() {
   names($('members'), players);
   $('go').hidden = !net.host; $('waiting').hidden = net.host;
+  if (net.host) $('spicy-note').hidden = !$('spicy').checked;
   $('go').disabled = players.length < 2;
 }
 function broadcast() {
-  const state = { type: 'state', players, view: game ? view : null };
+  const state = { type: 'state', players, spicy: $('spicy').checked, view: game ? view : null };
   for (const c of net.conns.keys()) c.send(state);
 }
 
@@ -395,6 +402,7 @@ function onHostMessage(msg) {
   if (msg.type === 'error') return fail(msg.msg);
   if (msg.type !== 'state' || !Array.isArray(msg.players)) return;
   players.length = 0; players.push(...msg.players);
+  $('spicy-note').hidden = !msg.spicy;
   if (!msg.view) { $('room').textContent = $('code').value.trim().toUpperCase(); screen('lobby'); renderLobby(); }
   else { if ($('game').hidden) screen('game'); show(msg.view); }
 }

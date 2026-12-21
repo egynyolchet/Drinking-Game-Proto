@@ -228,8 +228,8 @@ function show(v) {
   $('label').textContent = v.label;
   $('turn').textContent = v.player + ' köre';
   $('text').textContent = v.text;
-  // online, only the player on turn (and the host, in case they left) moves the game on
-  const mine = !net || net.host || v.player === net.me;
+  // online, only the player on turn moves the game on
+  const mine = !net || v.player === net.me;
   $('accept').hidden = $('skip').hidden = !(mine && v.optional);
   $('next').hidden = $('hint').hidden = !mine || v.optional;
   $('wait').hidden = mine;
@@ -292,7 +292,8 @@ $('create').onclick = () => {
       if (!n) return;
       net.conns.delete(conn);
       players.splice(players.indexOf(n), 1);
-      renderLobby(); broadcast();
+      renderLobby();
+      if (game && view.player === n) next(); else broadcast(); // don't leave the game stuck on someone who left
     });
   });
   peer.on('error', e => fail(e.type === 'unavailable-id' ? 'Ez a kód foglalt, próbáld újra!' : 'Nem sikerült kapcsolódni (' + e.type + ').'));

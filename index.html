@@ -178,7 +178,7 @@
     </div>
   </section>
 </main>
-<div id="version">v1.5</div><!-- bump on every release -->
+<div id="version">v1.6</div><!-- bump on every release -->
 
 <div id="overlay" role="dialog" aria-modal="true" aria-label="Éjféli visszaszámlálás" hidden>
   <div id="count" aria-live="assertive"></div>
@@ -235,17 +235,21 @@ $('add-form').onsubmit = e => {
 $('start').onclick = startGame;
 
 // ---- the game (runs on the one phone, or on the host) ----
-function startGame() { game = newGame(players); screen('game'); next(); }
-function next() { view = { ...nextCard(game), seq: ++seq }; update(); }
+const READ_MS = 20000; // a punishment stays on screen at least this long, so everyone can read it
+let dealtAt = 0, lockUntil = 0, lockSeq;
+function startGame() { game = newGame(players); lockUntil = 0; screen('game'); next(); }
+function next() { view = { ...nextCard(game), seq: ++seq }; dealtAt = Date.now(); update(); }
 function punish() {
   if (!view.optional) return;
-  view = { ...view, label: 'Büntetés', text: BUNTETES[Math.floor(Math.random() * BUNTETES.length)], optional: false };
+  view = { ...view, label: 'Büntetés', text: BUNTETES[Math.floor(Math.random() * BUNTETES.length)], optional: false, punished: true };
   update();
 }
 function update() { show(view); if (net && net.host) broadcast(); }
 function act(type) {
   if (net && !net.host) net.conn.send({ type });
-  else if (type === 'skip') punish(); else next();
+  else if (type === 'skip') punish();
+  // the host checks too, so a guest can't skip the reading time; 800 ms stops a double tap dealing twice
+  else if (Date.now() >= lockUntil && Date.now() - dealtAt > 800) next();
 }
 
 function show(v) {
@@ -259,6 +263,8 @@ function show(v) {
   $('wait').hidden = mine;
   $('wait').textContent = v.player + ' lép tovább…';
   $('reset').textContent = net ? 'Kilépés' : 'Új játék';
+  if (v.punished && lockSeq !== v.seq) { lockSeq = v.seq; lockUntil = Date.now() + READ_MS; }
+  showLock();
   if (v.seq === shownSeq) return;
   shownSeq = v.seq;
   const card = $('card'), d = $('deck').getBoundingClientRect(), r = card.getBoundingClientRect();
@@ -267,7 +273,12 @@ function show(v) {
   card.style.setProperty('--dy', (d.top + d.height / 2) - (r.top + r.height / 2) + 'px');
   void card.offsetWidth; card.classList.add('deal');
 }
-$('card').onclick = () => { if (!$('next').hidden) act('next'); };
+function showLock() {
+  const left = Math.ceil((lockUntil - Date.now()) / 1000);
+  $('next').disabled = left > 0;
+  $('next').textContent = left > 0 ? 'Következő (' + left + ')' : 'Következő';
+}
+$('card').onclick = () => { if (!$('next').hidden && !$('next').disabled) act('next'); };
 $('next').onclick = $('accept').onclick = () => act('next');
 $('skip').onclick = () => act('skip');
 $('reset').onclick = () => { if (net) location.reload(); else { renderList(); screen('local'); } };
@@ -384,6 +395,7 @@ let phase = 'idle', prevMs, lastShown;
 
 function tick() {
   const now = new Date();
+  if (lockUntil) showLock();
   $('clock').textContent = countdownText(YEAR_END - now);
   const ms = testEnd ? testEnd - now : msToMidnight(now); // Infinity once it's 1 Jan
   const was = phase;

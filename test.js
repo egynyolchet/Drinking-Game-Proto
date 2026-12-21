@@ -51,4 +51,19 @@ assert.strictEqual(countdownText(59000), '00:00:59');
 assert.strictEqual(countdownText(1500), '00:00:02');   // matches the big 10 s countdown (rounds up)
 assert.strictEqual(countdownText(0), 'Boldog új évet!');
 assert.strictEqual(countdownText(-5000), 'Boldog új évet!');
+// turns follow the players, not a counter: joining or leaving mid-game must not skip or repeat anyone
+const draw = (s, k) => Array.from({ length: k }, () => nextCard(s).player);
+let t = newGame(['A', 'B', 'C']);
+draw(t, 4);                                   // A B C A
+t.players.push('D');                          // D joins
+assert.deepStrictEqual(draw(t, 2), ['B', 'C'], 'join must not give A a second turn');
+t = newGame(['A', 'B', 'C']); draw(t, 2);     // A B
+t.players.splice(0, 1);                       // A leaves
+assert.deepStrictEqual(draw(t, 2), ['C', 'B'], 'someone leaving must not skip C');
+t = newGame(['A', 'B', 'C']); draw(t, 2);     // A B
+t.players.splice(1, 1);                       // B (on turn) leaves
+assert.deepStrictEqual(draw(t, 2), ['C', 'A']);
+t = newGame(['A', 'B', 'C']); draw(t, 3);     // A B C
+t.players.splice(2, 1);                       // C (last in the list, on turn) leaves
+assert.deepStrictEqual(draw(t, 2), ['A', 'B']);
 console.log('ok');

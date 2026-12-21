@@ -132,6 +132,16 @@ function msToMidnight(now) {
   return new Date(now.getFullYear() + 1, 0, 1) - now;
 }
 
+// Corner counter until the end of 2026 (YEAR_END). ms left → "10 nap 07:59:59", "07:59:59", then the greeting.
+const YEAR_END = new Date(2026, 11, 31, 23, 59, 59);
+function countdownText(ms) {
+  if (ms <= 0) return 'Boldog új évet!';
+  const left = Math.ceil(ms / 1000);
+  const days = Math.floor(left / 86400);
+  const hms = [left / 3600 % 24, left / 60 % 60, left % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
+  return days ? days + ' nap ' + hms : hms;
+}
+
 // '' when the name may join; else the Hungarian error. Also checks names sent by other phones.
 function nameError(players, name) {
   if (typeof name !== 'string' || !name.trim()) return 'Írj be egy nevet!';
@@ -150,4 +160,4 @@ function countdownStep(phase, prevMs, ms) {
   return ms <= 10000 ? 'counting' : phase;
 }
 
-if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError };
+if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError, countdownText, YEAR_END };

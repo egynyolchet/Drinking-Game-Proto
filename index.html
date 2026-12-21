@@ -32,7 +32,8 @@
   button:disabled { opacity: .4; cursor: not-allowed; }
   .primary { background: var(--gold); color: #1a0933; font-weight: 700; }
   .ghost { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
-  .err { color: #ff9bb0; min-height: 1.4em; margin: 8px 0; }
+  .err { color: #ff9bb0; margin: 8px 0; }
+  .err:empty { display: none; }
   ul { list-style: none; padding: 0; margin: 8px 0 24px; display: flex; flex-wrap: wrap; gap: 8px; }
   li { display: flex; align-items: center; gap: 6px; background: #ffffff14; border: 1px solid #ffffff24;
        border-radius: 999px; padding: 6px 6px 6px 16px; font-size: 1.15rem; overflow-wrap: anywhere; }
@@ -47,7 +48,7 @@
   .wait { flex: 1; text-align: center; color: var(--muted); margin: 0; align-self: center; }
 
   .table { display: flex; flex-direction: column; align-items: center; gap: 20px; }
-  .card { width: 100%; min-height: 52dvh; padding: 0; background: none; color: var(--ink);
+  .card { width: 100%; min-height: 52dvh; cursor: pointer; color: var(--ink);
           perspective: 1400px; display: grid; }
   .inner { display: grid; transform-style: preserve-3d; }
   .face { grid-area: 1 / 1; backface-visibility: hidden; border-radius: 24px; border: 2px solid var(--gold);
@@ -92,7 +93,7 @@
 </style>
 </head>
 <body>
-<div id="clock" aria-label="Hátralévő idő az év végéig">--:--:--</div>
+<div id="clock" role="timer" aria-label="Hátralévő idő az év végéig">--:--:--</div>
 
 <main>
   <section id="setup">
@@ -133,17 +134,17 @@
 
   <section id="game" hidden>
     <div class="table">
-      <button class="card" id="card" aria-live="polite">
+      <div class="card" id="card">
         <span class="inner">
-          <span class="face front">
+          <span class="face front" aria-live="polite">
             <span class="label" id="label"></span>
             <span class="turn" id="turn"></span>
             <span class="text" id="text"></span>
-            <span class="hint" id="hint">Koppints a következő kártyáért</span>
+            <span class="hint" id="hint" aria-hidden="true">Koppints a következő kártyáért</span>
           </span>
           <span class="face back"></span>
         </span>
-      </button>
+      </div>
       <div class="deck" id="deck" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
     <div class="row">
@@ -156,8 +157,8 @@
   </section>
 </main>
 
-<div id="overlay" hidden>
-  <div id="count"></div>
+<div id="overlay" role="dialog" aria-modal="true" aria-label="Éjféli visszaszámlálás" hidden>
+  <div id="count" aria-live="assertive"></div>
   <div id="cheers" hidden>
     <h2>Boldog új évet!</h2>
     <p>🥂 Mindenki iszik! 🥂</p>
@@ -253,6 +254,16 @@ const peerArg = new URLSearchParams(location.search).get('peer');
 // shortcut: ?peer=host:port points at a self-run PeerServer (used for testing); default is the free public PeerJS server
 const PEER_OPTS = peerArg ? { host: peerArg.split(':')[0], port: +peerArg.split(':')[1], path: '/', secure: false } : {};
 
+// Losing the PeerJS server only stops new people joining; phones already connected keep talking directly.
+const SERVER_LOST = ['network', 'disconnected', 'server-error', 'socket-error', 'socket-closed'];
+function onPeerError(e, msg) {
+  if (net && net.connected && SERVER_LOST.includes(e.type)) return;
+  fail(msg);
+}
+function keepServer(peer) {
+  peer.on('disconnected', () => setTimeout(() => { if (net && net.peer === peer && !peer.destroyed) peer.reconnect(); }, 3000));
+}
+
 function fail(msg) {
   if (!net) return;
   const p = net.peer; net = null; p.destroy();
@@ -280,7 +291,9 @@ $('create').onclick = () => {
   const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
   const peer = new Peer(ROOM_PREFIX + code, PEER_OPTS);
   net = { host: true, me, peer, conns: new Map() };
+  keepServer(peer);
   peer.on('open', () => {
+    net.connected = true;
     players.length = 0; players.push(me);
     $('room').textContent = code;
     screen('lobby'); renderLobby();
@@ -296,13 +309,13 @@ $('create').onclick = () => {
       if (game && view.player === n) next(); else broadcast(); // don't leave the game stuck on someone who left
     });
   });
-  peer.on('error', e => fail(e.type === 'unavailable-id' ? 'Ez a kód foglalt, próbáld újra!' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
+  peer.on('error', e => onPeerError(e, e.type === 'unavailable-id' ? 'Ez a kód foglalt, próbáld újra!' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
 };
 $('go').onclick = () => { startGame(); };
 
 // Messages from guests are untrusted: check who sent them and what the game allows.
 function onGuestMessage(conn, msg) {
-  if (!msg || typeof msg !== 'object') return;
+  if (!net || !msg || typeof msg !== 'object') return; // net is null once this phone has left
   const name = net.conns.get(conn);
   if (msg.type === 'join' && !name) {
     const err = nameError(players, msg.name);
@@ -325,13 +338,15 @@ $('join-form').onsubmit = e => {
   net = { host: false, me, peer };
   peer.on('open', () => {
     const conn = net.conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
-    conn.on('open', () => conn.send({ type: 'join', name: me }));
+    conn.on('open', () => { net.connected = true; conn.send({ type: 'join', name: me }); });
     conn.on('data', onHostMessage);
     conn.on('close', () => fail('Megszakadt a kapcsolat a házigazdával.'));
   });
-  peer.on('error', e => fail(e.type === 'peer-unavailable' ? 'Nincs ilyen szoba.' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
+  keepServer(peer);
+  peer.on('error', e => onPeerError(e, e.type === 'peer-unavailable' ? 'Nincs ilyen szoba.' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
 };
 function onHostMessage(msg) {
+  if (!net || !msg) return; // a late message after leaving must not reopen the game without its online state
   if (msg.type === 'error') return fail(msg.msg);
   if (msg.type !== 'state' || !Array.isArray(msg.players)) return;
   players.length = 0; players.push(...msg.players);
@@ -349,7 +364,7 @@ function tick() {
   const ms = testEnd ? testEnd - now : msToMidnight(now); // Infinity once it's 1 Jan
   const was = phase;
   phase = countdownStep(phase, prevMs, ms); prevMs = ms;
-  if (phase !== was) $('overlay').hidden = false;
+  if (phase !== was) { $('overlay').hidden = false; document.querySelector('main').inert = $('clock').inert = true; }
   if (phase === 'counting') {
     const s = Math.ceil(ms / 1000);
     if (s !== lastShown) { lastShown = s; $('count').textContent = s; $('count').classList.remove('pulse'); void $('count').offsetWidth; $('count').classList.add('pulse'); }
@@ -359,7 +374,7 @@ function tick() {
   }
 }
 setInterval(tick, 250); tick();
-$('close').onclick = () => { $('overlay').hidden = true; $('confetti').hidden = true; };
+$('close').onclick = () => { $('overlay').hidden = true; document.querySelector('main').inert = $('clock').inert = false; $('confetti').hidden = true; };
 
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

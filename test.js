@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight } = require('./game.js');
+const { CARDS, TYPE_LABELS, newGame, nextCard, msToMidnight, countdownStep } = require('./game.js');
 
 assert.ok(CARDS.length >= 55, 'deck size ' + CARDS.length);
 for (const c of CARDS) assert.ok(TYPE_LABELS[c.type], 'no label for ' + c.type);
@@ -18,4 +18,14 @@ assert.strictEqual(msToMidnight(new Date(2026, 11, 31, 23, 59, 50)), 10000);
 assert.strictEqual(msToMidnight(new Date(2027, 0, 1, 0, 0, 5)), Infinity);
 assert.strictEqual(msToMidnight(new Date(2026, 11, 21)), Infinity);
 for (const c of CARDS) assert.ok(!/\}-/.test(c.text), 'suffix on placeholder: ' + c.text);
+// countdownStep(phase, prevMs, ms): midnight must not be missed if the tab slept through the last 10 s
+assert.strictEqual(countdownStep('idle', undefined, Infinity), 'idle');   // opened on 1 Jan / any other day
+assert.strictEqual(countdownStep('idle', 3600000, Infinity), 'done');     // slept from 23:00 past midnight
+assert.strictEqual(countdownStep('idle', 20000, 15000), 'idle');
+assert.strictEqual(countdownStep('idle', 20000, 9000), 'counting');
+assert.strictEqual(countdownStep('counting', 500, Infinity), 'done');
+assert.strictEqual(countdownStep('counting', 500, -200), 'done');         // ?teszt mode
+assert.strictEqual(countdownStep('done', 500, Infinity), 'done');
+// no suffix-free mimic card that reveals its target
+assert.ok(!CARDS.some(c => c.text.includes('célpontod')));
 console.log('ok');

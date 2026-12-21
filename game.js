@@ -3,7 +3,7 @@
 
 const TYPE_LABELS = {
   soha: 'Én még soha…',
-  legvaloszinubb: 'Ki a legvalószínűbb…',
+  legvaloszinubb: 'Kinél a legvalószínűbb…',
   feladat: 'Feladat',
   szabaly: 'Szabály éjfélig',
   evek: '2026 vs 2027',
@@ -42,7 +42,7 @@ const LEGVALOSZINUBB = [
 const FELADAT = [
   '{p}, mondj egy pohárköszöntőt {q} tiszteletére, aztán igyatok mindketten!',
   '{p}, mutasd meg a táncot, amivel az új évet nyitod! Ha nem mered, igyál kettőt.',
-  '{p}, a célpontod: {q}. Utánozd, amíg valaki ki nem találja, kit utánzol! Ha 30 mp alatt nem sikerül, igyál.',
+  '{p}, utánozz valakit a társaságból, amíg ki nem találják, ki az! Ha 30 mp alatt nem sikerül, igyál.',
   '{p} és {q}: szkander! A vesztes iszik.',
   '{p}, mondd el az idei legkínosabb pillanatodat, vagy igyál kettőt.',
   '{p}, olvasd fel hangosan az utolsó üzenetedet, vagy igyál kettőt.',
@@ -84,7 +84,7 @@ const EVEK = [
 
 const CARDS = [
   ...SOHA.map(t => ({ type: 'soha', text: 'Én még soha ' + t + ' Aki már igen, iszik.' })),
-  ...LEGVALOSZINUBB.map(t => ({ type: 'legvaloszinubb', text: 'Ki a legvalószínűbb, hogy ' + t + '? Háromra mindenki mutasson! Akire a legtöbben mutatnak, iszik.' })),
+  ...LEGVALOSZINUBB.map(t => ({ type: 'legvaloszinubb', text: 'Kinél a legvalószínűbb, hogy ' + t + '? Háromra mindenki mutasson! Akire a legtöbben mutatnak, iszik.' })),
   ...FELADAT.map(text => ({ type: 'feladat', text })),
   ...SZABALY.map(text => ({ type: 'szabaly', text })),
   ...EVEK.map(text => ({ type: 'evek', text })),
@@ -120,4 +120,12 @@ function msToMidnight(now) {
   return new Date(now.getFullYear() + 1, 0, 1) - now;
 }
 
-if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight };
+// Phases: idle → counting (last 10 s) → done (celebrate once).
+// prevMs finite and ms no longer positive-finite means midnight passed, even if a sleeping tab skipped the countdown.
+function countdownStep(phase, prevMs, ms) {
+  if (phase === 'done') return 'done';
+  if (prevMs < Infinity && !(ms > 0 && ms < Infinity)) return 'done';
+  return ms <= 10000 ? 'counting' : phase;
+}
+
+if (typeof module !== 'undefined') module.exports = { CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep };

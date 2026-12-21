@@ -47,8 +47,8 @@
           box-shadow: 0 20px 50px #00000080; }
   .front { display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 32px 24px;
            text-align: center; background: linear-gradient(160deg, #2a0f4d, #160628); }
-  .back, .deck span { background: repeating-linear-gradient(45deg, #2a0f4d 0 10px, #1f0a3b 10px 20px);
-                      box-shadow: inset 0 0 0 6px #160628, inset 0 0 0 8px var(--gold); }
+  .back, .deck span { background: #0c1222 url(card-back.jpg) center / contain no-repeat; }
+  .deck span { background-size: cover; border: 1px solid var(--gold); box-shadow: 0 4px 10px #00000080; }
   .back { transform: rotateY(180deg); }
   /* the card leaves the deck small and face-down, twirls, grows and flips face-up */
   .card.deal { animation: fly .9s cubic-bezier(.2, .7, .3, 1); }
@@ -59,7 +59,7 @@
     to { transform: none; }
   }
   @keyframes turn { from, 35% { transform: rotateY(180deg); } to { transform: rotateY(0); } }
-  .deck { position: relative; width: 70px; height: 100px; }
+  .deck { position: relative; width: 64px; height: 114px; }
   .deck span { position: absolute; inset: 0; border-radius: 8px; }
   .deck span:nth-child(1) { transform: translate(4px, 4px) rotate(4deg); }
   .deck span:nth-child(2) { transform: translate(2px, 2px) rotate(-3deg); }
@@ -189,20 +189,19 @@ $('reset').onclick = () => { $('game').hidden = true; $('setup').hidden = false;
 
 // Midnight. ?teszt puts "midnight" 15 s after load so the countdown can be tried any day.
 const testEnd = new URLSearchParams(location.search).has('teszt') ? Date.now() + 15000 : null;
-let phase = 'idle'; // idle → counting → done
-let lastShown;
+let phase = 'idle', prevMs, lastShown;
 
 function tick() {
   const now = new Date();
   $('clock').textContent = now.toLocaleTimeString('hu-HU', { hour12: false });
   const ms = testEnd ? testEnd - now : msToMidnight(now); // Infinity once it's 1 Jan
-  if (phase === 'idle' && ms > 0 && ms <= 10000) { phase = 'counting'; $('overlay').hidden = false; }
-  if (phase !== 'counting') return;
-  if (ms > 0 && ms !== Infinity) {
+  const was = phase;
+  phase = countdownStep(phase, prevMs, ms); prevMs = ms;
+  if (phase !== was) $('overlay').hidden = false;
+  if (phase === 'counting') {
     const s = Math.ceil(ms / 1000);
     if (s !== lastShown) { lastShown = s; $('count').textContent = s; $('count').classList.remove('pulse'); void $('count').offsetWidth; $('count').classList.add('pulse'); }
-  } else {
-    phase = 'done';
+  } else if (phase === 'done' && was !== 'done') {
     $('count').hidden = true; $('cheers').hidden = false; $('close').focus();
     confetti();
   }

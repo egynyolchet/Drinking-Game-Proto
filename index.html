@@ -12,7 +12,7 @@
     min-height: 100dvh; color: var(--ink);
     font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: radial-gradient(ellipse at top, #3b1466 0%, #1a0933 55%, #0b0418 100%) fixed;
-    display: flex; flex-direction: column; align-items: center; padding: 64px 16px 24px;
+    display: flex; flex-direction: column; align-items: center; padding: 54px 16px 12px;
   }
   h1 { font-family: Georgia, "Times New Roman", serif; color: var(--gold); text-align: center;
        font-size: clamp(2rem, 7vw, 3.5rem); margin: 0 0 8px; letter-spacing: .02em; }
@@ -21,7 +21,7 @@
            font-size: 1.25rem; color: var(--gold); background: #0b041899; padding: 4px 12px;
            border: 1px solid var(--gold-soft); border-radius: 999px; z-index: 5; }
   main { width: 100%; max-width: 720px; margin-block: auto; } /* vertically centered; #version follows at the bottom */
-  #version { align-self: flex-start; padding-top: 16px; font-size: .8rem; color: var(--muted); opacity: .7; }
+  #version { align-self: flex-start; padding-top: 6px; font-size: .8rem; color: var(--muted); opacity: .7; }
   [hidden] { display: none !important; }
 
   form { display: flex; gap: 8px; }
@@ -50,14 +50,20 @@
           letter-spacing: .15em; line-height: 1; margin: 4px 0 8px; }
   .wait { flex: 1; text-align: center; color: var(--muted); margin: 0; align-self: center; }
 
-  .table { display: flex; flex-direction: column; align-items: center; gap: 20px; }
-  .card { width: min(100%, calc((100dvh - 356px) * 9 / 16)); aspect-ratio: 9 / 16; container-type: size; cursor: pointer; color: var(--ink);
-          perspective: 1400px; display: grid; }
-  .inner { display: grid; transform-style: preserve-3d; }
+  .table { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .card { width: min(100%, calc((100dvh - 244px) * 9 / 16)); aspect-ratio: 9 / 16; container-type: size; cursor: pointer; color: var(--ink);
+          perspective: 1400px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+  /* fixed to the card's size: long text must shrink (fitText), never stretch the card */
+  .inner { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; transform-style: preserve-3d; }
   .face { grid-area: 1 / 1; backface-visibility: hidden; border-radius: 24px; border: 2px solid var(--gold);
           box-shadow: 0 20px 50px #00000080; }
-  .front { display: flex; flex-direction: column; justify-content: center; gap: 3cqh; padding: 7cqh 7cqw; overflow: hidden;
-           text-align: center; background: linear-gradient(160deg, #2a0f4d, #160628); }
+  /* the front art (Normál / Közös kártya); everything on the card sits inside its inner dark box:
+     x 22.5–77.5 %, y 25–85 % of the card, just inside the box's own frame and ornaments */
+  .front { display: flex; flex-direction: column; justify-content: safe center; gap: 1.6cqh; padding: 25cqh 22.5cqw 15cqh;
+           overflow: hidden; text-align: center; border: 0; background: #0c1222 url(card-normal.jpg) center / cover no-repeat; }
+  .card.group .front { background-image: url(card-kozos.jpg); }
+  /* scrolls inside the art's box only if a card can't fit even at the smallest readable size */
+  .content { display: flex; flex-direction: column; gap: 1.6cqh; max-height: 100%; min-height: 0; overflow-y: auto; }
   .back, .deck span { background: #0c1222 url(card-back.jpg) center / cover no-repeat; }
   .deck span { background-size: cover; border: 1px solid var(--gold); box-shadow: 0 4px 10px #00000080; }
   .back { transform: rotateY(180deg); }
@@ -65,27 +71,26 @@
   .card.deal { animation: fly .9s cubic-bezier(.2, .7, .3, 1); }
   .card.deal .inner { animation: turn .9s ease-in-out; }
   @keyframes fly {
-    from { transform: translate(var(--dx, 0px), var(--dy, 200px)) scale(.22) rotate(0); }
+    from { transform: translate(var(--dx, 0px), var(--dy, 200px)) scale(var(--s, .2)) rotate(0); }
     65% { transform: translateY(-12px) scale(1.04) rotate(380deg); }
     to { transform: none; }
   }
   @keyframes turn { from, 35% { transform: rotateY(180deg); } to { transform: rotateY(0); } }
-  .deck { position: relative; width: 64px; height: 114px; }
+  .deck { position: relative; width: 45px; height: 80px; }
   .deck span { position: absolute; inset: 0; border-radius: 8px; }
   .deck span:nth-child(1) { transform: translate(4px, 4px) rotate(4deg); }
   .deck span:nth-child(2) { transform: translate(2px, 2px) rotate(-3deg); }
-  /* a card for everyone: red glowing frame and a badge */
-  .card.group .front { border-color: #ff3b5c; animation: glow 1.8s ease-in-out infinite alternate;
+  /* a card for everyone: red glow around the Közös art */
+  .card.group .front { animation: glow 1.8s ease-in-out infinite alternate;
                        box-shadow: 0 20px 50px #00000080, 0 0 18px #ff3b5c99, 0 0 40px #ff3b5c44, inset 0 0 24px #ff3b5c22; }
   @keyframes glow { to { box-shadow: 0 20px 50px #00000080, 0 0 30px #ff3b5ccc, 0 0 70px #ff3b5c66, inset 0 0 32px #ff3b5c38; } }
-  .badge { align-self: center; background: #d7263d; color: #fff; font-weight: 800; font-size: clamp(.6rem, 3.6cqw, .85rem);
-           letter-spacing: .12em; text-transform: uppercase; padding: 4px 14px; border-radius: 999px; }
-  .label { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-size: clamp(.65rem, 4.2cqw, 1rem); font-weight: 700; }
-  .turn { color: var(--muted); font-size: clamp(.75rem, 5cqw, 1.1rem); overflow-wrap: anywhere; }
-  .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(.95rem, 8.5cqw, 2.6rem);
-          line-height: 1.25; overflow-wrap: anywhere; }
-  .hint { color: var(--muted); font-size: clamp(.65rem, 4cqw, .9rem); }
-  .row { display: flex; gap: 12px; margin-top: 16px; }
+  .badge { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .label { color: var(--gold); text-transform: uppercase; letter-spacing: .08em; font-size: clamp(.55rem, 3.4cqw, .95rem); font-weight: 700; }
+  .turn { color: var(--muted); font-size: clamp(.6rem, 4cqw, 1rem); overflow-wrap: anywhere; }
+  .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(.8rem, 9.5cqw, 2.6rem); /* largest; fitText() shrinks it to fit */
+          line-height: 1.25; }
+  .row { display: flex; gap: 10px; margin-top: 10px; }
+  .row button { white-space: nowrap; padding: 12px 14px; }
   .row .primary { flex: 1; font-size: 1.3rem; }
 
   #overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
@@ -99,14 +104,13 @@
   #cheers p { font-size: clamp(1.5rem, 5vw, 2.5rem); margin: 0 0 32px; }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
   @media (orientation: landscape) {
-    .card { width: min(100%, calc((100dvh - 290px) * 16 / 9)); aspect-ratio: 16 / 9; }
-    .text { font-size: clamp(.95rem, 8cqh, 2.4rem); }
-    .label { font-size: clamp(.65rem, 4.5cqh, 1rem); }
-    .turn { font-size: clamp(.75rem, 5cqh, 1.1rem); }
-    .hint { font-size: clamp(.65rem, 4cqh, .9rem); }
-    .badge { font-size: clamp(.6rem, 4cqh, .85rem); }
-    .front { padding: 6cqh 6cqw; }
-    .deck { width: 114px; height: 64px; }
+    .card { width: min(100%, calc((100dvh - 210px) * 16 / 9)); aspect-ratio: 16 / 9; }
+    .text { font-size: clamp(.8rem, 9.5cqh, 2.4rem); }
+    .label { font-size: clamp(.55rem, 3.6cqh, .95rem); }
+    .turn { font-size: clamp(.6rem, 4.2cqh, 1rem); }
+    .front { padding: 22.5cqh 15cqw 22.5cqh 25cqw; background-image: url(card-normal-side.jpg); }
+    .card.group .front { background-image: url(card-kozos-side.jpg); }
+    .deck { width: 80px; height: 45px; }
     .back, .deck span { background-image: url(card-back-side.jpg); }
   }
   /* phone on its side: card left, deck + buttons in a column on the right, no scrolling */
@@ -181,10 +185,11 @@
         <span class="inner">
           <span class="face front" aria-live="polite">
             <span class="badge" id="badge" hidden>Közös kártya</span>
-            <span class="label" id="label"></span>
-            <span class="turn" id="turn"></span>
-            <span class="text" id="text"></span>
-            <span class="hint" id="hint" aria-hidden="true">Koppints a következő kártyáért</span>
+            <span class="content" id="content">
+              <span class="label" id="label"></span>
+              <span class="turn" id="turn"></span>
+              <span class="text" id="text"></span>
+            </span>
           </span>
           <span class="face back"></span>
         </span>
@@ -200,7 +205,7 @@
     </div>
   </section>
 </main>
-<div id="version">v1.9</div><!-- bump on every release -->
+<div id="version">v2.0</div><!-- bump on every release -->
 
 <div id="overlay" role="dialog" aria-modal="true" aria-label="Éjféli visszaszámlálás" hidden>
   <div id="count" aria-live="assertive"></div>
@@ -284,20 +289,33 @@ function show(v) {
   // online, only the player on turn moves the game on
   const mine = !net || v.player === net.me;
   $('accept').hidden = $('skip').hidden = !(mine && v.optional);
-  $('next').hidden = $('hint').hidden = !mine || v.optional;
+  $('next').hidden = !mine || v.optional;
   $('wait').hidden = mine;
   $('wait').textContent = v.player + ' lép tovább…';
   $('reset').textContent = net ? 'Kilépés' : 'Új játék';
   if (v.punished && lockSeq !== v.seq) { lockSeq = v.seq; lockUntil = Date.now() + READ_MS; }
   showLock();
+  fitText();
   if (v.seq === shownSeq) return;
   shownSeq = v.seq;
   const card = $('card'), d = $('deck').getBoundingClientRect(), r = card.getBoundingClientRect();
   card.classList.remove('deal');
   card.style.setProperty('--dx', (d.left + d.width / 2) - (r.left + r.width / 2) + 'px');
   card.style.setProperty('--dy', (d.top + d.height / 2) - (r.top + r.height / 2) + 'px');
+  card.style.setProperty('--s', d.width / r.width);
   void card.offsetWidth; card.classList.add('deal');
 }
+// The text box on the card art is small: shrink the card text until everything fits inside it.
+function fitText() {
+  const box = $('content'), t = $('text');
+  t.style.fontSize = ''; t.style.overflowWrap = ''; box.scrollTop = 0;
+  // shrink until it fits and no word has to be broken in the middle
+  const tooBig = () => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1 || t.scrollWidth > t.clientWidth + 1;
+  let size = parseFloat(getComputedStyle(t).fontSize);
+  while (size - 1 >= 11 && tooBig()) t.style.fontSize = --size + 'px';
+  if (t.scrollWidth > t.clientWidth + 1) t.style.overflowWrap = 'anywhere'; // last resort for a word too long even at 11px
+}
+addEventListener('resize', () => { if (view && !$('game').hidden) fitText(); });
 function showLock() {
   const left = Math.ceil((lockUntil - Date.now()) / 1000);
   $('next').disabled = left > 0;

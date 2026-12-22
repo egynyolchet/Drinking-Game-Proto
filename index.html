@@ -51,14 +51,14 @@
   .wait { flex: 1; text-align: center; color: var(--muted); margin: 0; align-self: center; }
 
   .table { display: flex; flex-direction: column; align-items: center; gap: 20px; }
-  .card { width: 100%; min-height: 52dvh; cursor: pointer; color: var(--ink);
+  .card { width: min(100%, calc((100dvh - 356px) * 9 / 16)); aspect-ratio: 9 / 16; container-type: size; cursor: pointer; color: var(--ink);
           perspective: 1400px; display: grid; }
   .inner { display: grid; transform-style: preserve-3d; }
   .face { grid-area: 1 / 1; backface-visibility: hidden; border-radius: 24px; border: 2px solid var(--gold);
           box-shadow: 0 20px 50px #00000080; }
-  .front { display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 32px 24px;
+  .front { display: flex; flex-direction: column; justify-content: center; gap: 3cqh; padding: 7cqh 7cqw; overflow: hidden;
            text-align: center; background: linear-gradient(160deg, #2a0f4d, #160628); }
-  .back, .deck span { background: #0c1222 url(card-back.jpg) center / contain no-repeat; }
+  .back, .deck span { background: #0c1222 url(card-back.jpg) center / cover no-repeat; }
   .deck span { background-size: cover; border: 1px solid var(--gold); box-shadow: 0 4px 10px #00000080; }
   .back { transform: rotateY(180deg); }
   /* the card leaves the deck small and face-down, twirls, grows and flips face-up */
@@ -78,13 +78,13 @@
   .card.group .front { border-color: #ff3b5c; animation: glow 1.8s ease-in-out infinite alternate;
                        box-shadow: 0 20px 50px #00000080, 0 0 18px #ff3b5c99, 0 0 40px #ff3b5c44, inset 0 0 24px #ff3b5c22; }
   @keyframes glow { to { box-shadow: 0 20px 50px #00000080, 0 0 30px #ff3b5ccc, 0 0 70px #ff3b5c66, inset 0 0 32px #ff3b5c38; } }
-  .badge { align-self: center; background: #d7263d; color: #fff; font-weight: 800; font-size: .85rem;
+  .badge { align-self: center; background: #d7263d; color: #fff; font-weight: 800; font-size: clamp(.6rem, 3.6cqw, .85rem);
            letter-spacing: .12em; text-transform: uppercase; padding: 4px 14px; border-radius: 999px; }
-  .label { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-size: 1rem; font-weight: 700; }
-  .turn { color: var(--muted); font-size: 1.1rem; overflow-wrap: anywhere; }
-  .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.6rem, 5.5vw, 2.6rem);
+  .label { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-size: clamp(.65rem, 4.2cqw, 1rem); font-weight: 700; }
+  .turn { color: var(--muted); font-size: clamp(.75rem, 5cqw, 1.1rem); overflow-wrap: anywhere; }
+  .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(.95rem, 8.5cqw, 2.6rem);
           line-height: 1.25; overflow-wrap: anywhere; }
-  .hint { color: var(--muted); font-size: .9rem; }
+  .hint { color: var(--muted); font-size: clamp(.65rem, 4cqw, .9rem); }
   .row { display: flex; gap: 12px; margin-top: 16px; }
   .row .primary { flex: 1; font-size: 1.3rem; }
 
@@ -98,6 +98,17 @@
   #cheers h2 { font-family: Georgia, serif; color: var(--gold); font-size: clamp(2.5rem, 10vw, 6rem); margin: 0 0 16px; }
   #cheers p { font-size: clamp(1.5rem, 5vw, 2.5rem); margin: 0 0 32px; }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
+  @media (orientation: landscape) {
+    .card { width: min(100%, calc((100dvh - 290px) * 16 / 9)); aspect-ratio: 16 / 9; }
+    .text { font-size: clamp(.95rem, 8cqh, 2.4rem); }
+    .label { font-size: clamp(.65rem, 4.5cqh, 1rem); }
+    .turn { font-size: clamp(.75rem, 5cqh, 1.1rem); }
+    .hint { font-size: clamp(.65rem, 4cqh, .9rem); }
+    .badge { font-size: clamp(.6rem, 4cqh, .85rem); }
+    .front { padding: 6cqh 6cqw; }
+    .deck { width: 114px; height: 64px; }
+    .back, .deck span { background-image: url(card-back-side.jpg); }
+  }
   /* phone on its side: card left, deck + buttons in a column on the right, no scrolling */
   @media (orientation: landscape) and (max-height: 520px) {
     body { padding: 10px 16px; }
@@ -113,9 +124,7 @@
     #game { display: grid; grid-template-columns: 1fr minmax(170px, 30%); grid-template-rows: 1fr auto;
             gap: 10px 18px; height: calc(100dvh - 44px); }
     .table { display: contents; }
-    .card { grid-area: 1 / 1 / 3 / 2; min-height: 0; }
-    .front { gap: 8px; padding: 14px 18px; }
-    .text { font-size: clamp(1.1rem, 6.5vh, 1.9rem); }
+    .card { grid-area: 1 / 1 / 3 / 2; place-self: center; width: min(100%, calc((100dvh - 44px) * 16 / 9)); }
     .deck { grid-area: 1 / 2; place-self: end center; }
     .row { grid-area: 2 / 2; flex-direction: column; gap: 8px; margin: 0; }
     .row button { padding: 10px; }
@@ -191,7 +200,7 @@
     </div>
   </section>
 </main>
-<div id="version">v1.8</div><!-- bump on every release -->
+<div id="version">v1.9</div><!-- bump on every release -->
 
 <div id="overlay" role="dialog" aria-modal="true" aria-label="Éjféli visszaszámlálás" hidden>
   <div id="count" aria-live="assertive"></div>

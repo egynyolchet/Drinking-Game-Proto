@@ -58,8 +58,8 @@
   .face { grid-area: 1 / 1; backface-visibility: hidden; border-radius: 24px; border: 2px solid var(--gold);
           box-shadow: 0 20px 50px #00000080; }
   /* the front art (Normál / Közös kártya); everything on the card sits inside its inner dark box:
-     x 22–78 %, y 37.5–77 % of the card, just inside the box's own frame and ornaments */
-  .front { display: flex; flex-direction: column; justify-content: safe center; gap: 1.6cqh; padding: 37.5cqh 22cqw 23cqh;
+     x 22.5–77.5 %, y 25–85 % of the card, just inside the box's own frame and ornaments */
+  .front { display: flex; flex-direction: column; justify-content: safe center; gap: 1.6cqh; padding: 25cqh 22.5cqw 15cqh;
            overflow: hidden; text-align: center; border: 0; background: #0c1222 url(card-normal.jpg) center / cover no-repeat; }
   .card.group .front { background-image: url(card-kozos.jpg); }
   /* scrolls inside the art's box only if a card can't fit even at the smallest readable size */
@@ -87,8 +87,8 @@
   .badge { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .label { color: var(--gold); text-transform: uppercase; letter-spacing: .08em; font-size: clamp(.55rem, 3.4cqw, .95rem); font-weight: 700; }
   .turn { color: var(--muted); font-size: clamp(.6rem, 4cqw, 1rem); overflow-wrap: anywhere; }
-  .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(.8rem, 7cqw, 2.2rem); /* largest; fitText() shrinks it to fit */
-          line-height: 1.25; overflow-wrap: anywhere; }
+  .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(.8rem, 9.5cqw, 2.6rem); /* largest; fitText() shrinks it to fit */
+          line-height: 1.25; }
   .row { display: flex; gap: 10px; margin-top: 10px; }
   .row button { white-space: nowrap; padding: 12px 14px; }
   .row .primary { flex: 1; font-size: 1.3rem; }
@@ -105,10 +105,10 @@
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
   @media (orientation: landscape) {
     .card { width: min(100%, calc((100dvh - 210px) * 16 / 9)); aspect-ratio: 16 / 9; }
-    .text { font-size: clamp(.8rem, 7cqh, 2rem); }
+    .text { font-size: clamp(.8rem, 9.5cqh, 2.4rem); }
     .label { font-size: clamp(.55rem, 3.6cqh, .95rem); }
     .turn { font-size: clamp(.6rem, 4.2cqh, 1rem); }
-    .front { padding: 22cqh 23cqw 22cqh 37.5cqw; background-image: url(card-normal-side.jpg); }
+    .front { padding: 22.5cqh 15cqw 22.5cqh 25cqw; background-image: url(card-normal-side.jpg); }
     .card.group .front { background-image: url(card-kozos-side.jpg); }
     .deck { width: 80px; height: 45px; }
     .back, .deck span { background-image: url(card-back-side.jpg); }
@@ -308,9 +308,12 @@ function show(v) {
 // The text box on the card art is small: shrink the card text until everything fits inside it.
 function fitText() {
   const box = $('content'), t = $('text');
-  t.style.fontSize = ''; box.scrollTop = 0;
+  t.style.fontSize = ''; t.style.overflowWrap = ''; box.scrollTop = 0;
+  // shrink until it fits and no word has to be broken in the middle
+  const tooBig = () => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1 || t.scrollWidth > t.clientWidth + 1;
   let size = parseFloat(getComputedStyle(t).fontSize);
-  while (size - 1 >= 11 && box.scrollHeight > box.clientHeight + 1) t.style.fontSize = --size + 'px';
+  while (size - 1 >= 11 && tooBig()) t.style.fontSize = --size + 'px';
+  if (t.scrollWidth > t.clientWidth + 1) t.style.overflowWrap = 'anywhere'; // last resort for a word too long even at 11px
 }
 addEventListener('resize', () => { if (view && !$('game').hidden) fitText(); });
 function showLock() {

@@ -197,7 +197,8 @@ function startWith(room, deck) {
   assert.ok(!P.apply(room, { type: 'start' }, 'host-anna', T0).error);
   room.game.deck = deck.slice();                               // pop() deals from the end
   room.game.last = null; room.game.slot = 0;
-  for (const n of Object.keys(room.stats)) room.stats[n] = P.blankStats(); // forget the random first card
+  for (const n of Object.keys(room.stats)) room.stats[n] = P.blankStats(); // forget the random first card…
+  room.rules = [];                                                          // …and any rule it pinned
   P.apply(room, { type: 'force' }, 'host-anna', T0 + 1000);
 }
 const pers = CARDS.filter(c => c.text.includes('{p}') && c.type !== 'feladat');
@@ -311,7 +312,7 @@ const rule = CARDS.find(c => c.type === 'szabaly' && !c.text.includes('{p}'));
 }
 {
   const room = onlineRoom(['Anna', 'Bence', 'Csilla', 'Dani']);
-  startWith(room, [legv]);
+  startWith(room, [pers[0], legv]);                            // a fixed next card, not a random one
   const vote = (name, target) => P.apply(room, { type: 'vote', target }, idOf(room, name), T0 + 3000);
   vote('Anna', 'Bence'); vote('Bence', 'Csilla');
   assert.ok(P.apply(room, { type: 'reveal' }, idOf(room, 'Dani'), T0).error, 'guests cannot reveal');

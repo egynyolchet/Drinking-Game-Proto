@@ -2,11 +2,12 @@
 // Browsers only allow audio after a tap, so unlock() runs on the first tap anywhere.
 
 const Sound = (() => {
-  let ctx = null;
+  let ctx = null, tapped = false;
   let muted = false;
   try { muted = localStorage.getItem('szilveszter-hang') === 'ki'; } catch (e) { /* private mode */ }
 
   function unlock() {
+    tapped = true;
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -56,6 +57,7 @@ const Sound = (() => {
     unlock,
     play(name) { if (!muted && ctx && ctx.state === 'running' && effects[name]) effects[name](); },
     get muted() { return muted; },
+    get tapped() { return tapped; },
     setMuted(v) {
       muted = v;
       try { localStorage.setItem('szilveszter-hang', v ? 'ki' : 'be'); } catch (e) { /* private mode */ }
@@ -64,7 +66,8 @@ const Sound = (() => {
 })();
 
 // Vibration exists on Android; iPhone Safari has no navigator.vibrate, so this quietly does nothing there.
+// Browsers refuse it before the first tap on the page, so wait for that.
 function haptic(pattern) {
-  if (Sound.muted) return;
+  if (Sound.muted || !Sound.tapped) return;
   try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* not allowed */ }
 }

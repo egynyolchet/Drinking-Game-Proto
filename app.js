@@ -520,7 +520,10 @@ function renderTimer(s, v, mine) {
     onclick: () => act({ type: 'timer', action: 'start', secs: n }),
   })));
   const toggle = $('timer-toggle');
-  toggle.textContent = !t ? 'Indítás' : t.running ? 'Szünet' : t.left > 0 ? 'Folytatás' : 'Újra';
+  const label = !t ? 'Indítás' : t.running ? 'Szünet' : t.left > 0 ? 'Folytatás' : 'Újra';
+  toggle.textContent = t && t.running ? '⏸' : '▶';
+  toggle.setAttribute('aria-label', 'Időzítő: ' + label);
+  toggle.title = label;
   toggle.disabled = !can;
   $('timer-reset').disabled = !can || !t;
   updateTimer();
@@ -537,7 +540,7 @@ function updateTimer() {
   if (!t) return;
   const left = t.running ? Math.max(0, t.end - Date.now()) : t.left;
   $('timer-ring').style.strokeDasharray = (t.duration ? left / t.duration * 100 : 0) + ' 100';
-  $('timer-left').textContent = Math.ceil(left / 1000) + ' mp';
+  $('timer-left').textContent = String(Math.ceil(left / 1000));
   if (t.running && left <= 0 && t.key && app.timerDoneKey !== t.key) {
     app.timerDoneKey = t.key;
     $('timer-row').classList.add('done');
@@ -648,13 +651,16 @@ function renderRules() {
   )) : [el('li', { class: 'empty', text: 'Most nincs érvényben szabály.' })]));
 }
 
-const STAT_COLS = [['cardsDrawn', 'Húzott'], ['accepted', 'Vállalt'], ['skipped', 'Kihagyott'], ['punishments', 'Büntetés'], ['mostLikelyWins', 'Szavazat'], ['reactionsSent', 'Reakció']];
+// short emoji headers so the table fits a phone; the words are in the legend and for screen readers
+const STAT_COLS = [['cardsDrawn', '🃏', 'húzott'], ['accepted', '✅', 'vállalt'], ['skipped', '⏭️', 'kihagyott'], ['punishments', '🍺', 'büntetés'], ['mostLikelyWins', '👑', 'nyert szavazás'], ['reactionsSent', '🥂', 'reakció']];
 function statsTable(stats) {
   const names = Object.keys(stats || {});
   if (!names.length) return el('p', { class: 'empty', text: 'Még nincs statisztika.' });
   return el('div', { class: 'stats-wrap' }, el('table', { class: 'stats-table' },
-    el('thead', {}, el('tr', {}, el('th', { text: 'Játékos' }), ...STAT_COLS.map(([, h]) => el('th', { text: h })))),
-    el('tbody', {}, ...names.map(n => el('tr', {}, el('td', { text: n }), ...STAT_COLS.map(([k]) => el('td', { text: String(stats[n][k] || 0) })))))));
+    el('thead', {}, el('tr', {}, el('th', { text: 'Játékos', attrs: { scope: 'col' } }),
+      ...STAT_COLS.map(([, icon, word]) => el('th', { attrs: { scope: 'col', title: word } }, el('span', { text: icon, attrs: { 'aria-hidden': 'true' } }), el('span', { class: 'sr-only', text: word }))))),
+    el('tbody', {}, ...names.map(n => el('tr', {}, el('td', { text: n }), ...STAT_COLS.map(([k]) => el('td', { text: String(stats[n][k] || 0) })))))),
+  el('p', { class: 'stats-legend', text: STAT_COLS.map(([, icon, word]) => icon + ' ' + word).join(' · ') }));
 }
 function menuButton(text, onclick, opts = {}) {
   return el('button', { class: 'btn-chip' + (opts.danger ? ' danger' : ''), type: 'button', text, disabled: !!opts.disabled, onclick });

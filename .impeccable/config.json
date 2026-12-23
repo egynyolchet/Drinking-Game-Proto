@@ -20,6 +20,21 @@
         ],
         "createdAt": "2026-12-23T17:05:13.866Z",
         "reason": "The v3.0 spec asks for the title in champagne-gold gradient text; it is the only gradient text left"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-23T17:34:31.915Z",
+        "reason": "The v3.0 spec names Plus Jakarta Sans as the UI font (Latin Extended for ő/ű)"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-23T17:34:31.926Z",
+        "reason": "The v3.0 spec asks for the title in champagne-gold gradient text; it is the only gradient text"
       }
     ]
   }

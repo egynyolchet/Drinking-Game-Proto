@@ -2,483 +2,249 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0614">
+<meta name="description" content="Szilveszteri ivós kártyajáték: online szoba vagy egy körbeadott telefon.">
 <title>Szilveszteri ivós játék</title>
-<style>
-  :root { --gold: #f5c542; --gold-soft: #f5c54233; --ink: #f6f0ff; --muted: #b9a8d9; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body {
-    min-height: 100dvh; color: var(--ink);
-    font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: radial-gradient(ellipse at top, #3b1466 0%, #1a0933 55%, #0b0418 100%) fixed;
-    display: flex; flex-direction: column; align-items: center; padding: 54px 16px 12px;
-  }
-  h1 { font-family: Georgia, "Times New Roman", serif; color: var(--gold); text-align: center;
-       font-size: clamp(2rem, 7vw, 3.5rem); margin: 0 0 8px; letter-spacing: .02em; }
-  .sub { color: var(--muted); text-align: center; margin: 0 0 32px; }
-  #clock { position: fixed; top: 14px; right: 16px; font-variant-numeric: tabular-nums;
-           font-size: 1.25rem; color: var(--gold); background: #0b041899; padding: 4px 12px;
-           border: 1px solid var(--gold-soft); border-radius: 999px; z-index: 5; }
-  main { width: 100%; max-width: 720px; margin-block: auto; } /* vertically centered; #version follows at the bottom */
-  #version { align-self: flex-start; padding-top: 6px; font-size: .8rem; color: var(--muted); opacity: .7; }
-  [hidden] { display: none !important; }
-
-  form { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; font: inherit; font-size: 1.25rem; padding: 14px 16px; color: var(--ink);
-          background: #ffffff12; border: 1px solid #ffffff30; border-radius: 12px; }
-  input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
-  button { font: inherit; cursor: pointer; border-radius: 12px; border: 0; padding: 14px 20px; }
-  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  button:disabled { opacity: .4; cursor: not-allowed; }
-  .primary { background: var(--gold); color: #1a0933; font-weight: 700; }
-  .ghost { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
-  .err { color: #ff9bb0; margin: 8px 0; }
-  .err:empty { display: none; }
-  ul { list-style: none; padding: 0; margin: 8px 0 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  li { display: flex; align-items: center; gap: 6px; background: #ffffff14; border: 1px solid #ffffff24;
-       border-radius: 999px; padding: 6px 16px; font-size: 1.15rem; overflow-wrap: anywhere; }
-  li button { margin-right: -10px; padding: 4px 10px; background: transparent; color: var(--muted); font-size: 1.1rem; }
-  .wide { width: 100%; font-size: 1.4rem; padding: 18px; }
-  #me { width: 100%; margin-bottom: 12px; }
-  .spicy { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; cursor: pointer; }
-  .spicy input { flex: none; width: 22px; height: 22px; padding: 0; accent-color: #ff3b5c; }
-  #code { text-transform: uppercase; letter-spacing: .2em; }
-  .or { text-align: center; color: var(--muted); margin: 20px 0; }
-  .link { display: block; margin: 28px auto 0; background: none; color: var(--muted); text-decoration: underline; }
-  .room { font-family: Georgia, serif; color: var(--gold); text-align: center; font-size: clamp(3.5rem, 18vw, 6rem);
-          letter-spacing: .15em; line-height: 1; margin: 4px 0 8px; }
-  .wait { flex: 1; text-align: center; color: var(--muted); margin: 0; align-self: center; }
-
-  .table { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .card { width: min(100%, calc((100dvh - 244px) * 9 / 16)); aspect-ratio: 9 / 16; container-type: size; cursor: pointer; color: var(--ink);
-          perspective: 1400px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
-  /* fixed to the card's size: long text must shrink (fitText), never stretch the card */
-  .inner { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; transform-style: preserve-3d; }
-  .face { grid-area: 1 / 1; backface-visibility: hidden; border-radius: 24px; border: 2px solid var(--gold);
-          box-shadow: 0 20px 50px #00000080; }
-  /* the front art (Normál / Közös kártya); everything on the card sits inside its inner dark box:
-     x 22.5–77.5 %, y 25–85 % of the card, just inside the box's own frame and ornaments */
-  .front { display: flex; flex-direction: column; justify-content: safe center; gap: 1.6cqh; padding: 25cqh 22.5cqw 15cqh;
-           overflow: hidden; text-align: center; border: 0; background: #0c1222 url(card-normal.jpg) center / cover no-repeat; }
-  .card.group .front { background-image: url(card-kozos.jpg); }
-  /* scrolls inside the art's box only if a card can't fit even at the smallest readable size */
-  .content { display: flex; flex-direction: column; gap: 1.6cqh; max-height: 100%; min-height: 0; overflow-y: auto; }
-  .back, .deck span { background: #0c1222 url(card-back.jpg) center / cover no-repeat; }
-  .deck span { background-size: cover; border: 1px solid var(--gold); box-shadow: 0 4px 10px #00000080; }
-  .back { transform: rotateY(180deg); }
-  /* the card leaves the deck small and face-down, twirls, grows and flips face-up */
-  .card.deal { animation: fly .9s cubic-bezier(.2, .7, .3, 1); }
-  .card.deal .inner { animation: turn .9s ease-in-out; }
-  @keyframes fly {
-    from { transform: translate(var(--dx, 0px), var(--dy, 200px)) scale(var(--s, .2)) rotate(0); }
-    65% { transform: translateY(-12px) scale(1.04) rotate(380deg); }
-    to { transform: none; }
-  }
-  @keyframes turn { from, 35% { transform: rotateY(180deg); } to { transform: rotateY(0); } }
-  .deck { position: relative; width: 45px; height: 80px; }
-  .deck span { position: absolute; inset: 0; border-radius: 8px; }
-  .deck span:nth-child(1) { transform: translate(4px, 4px) rotate(4deg); }
-  .deck span:nth-child(2) { transform: translate(2px, 2px) rotate(-3deg); }
-  /* a card for everyone: red glow around the Közös art */
-  .card.group .front { animation: glow 1.8s ease-in-out infinite alternate;
-                       box-shadow: 0 20px 50px #00000080, 0 0 18px #ff3b5c99, 0 0 40px #ff3b5c44, inset 0 0 24px #ff3b5c22; }
-  @keyframes glow { to { box-shadow: 0 20px 50px #00000080, 0 0 30px #ff3b5ccc, 0 0 70px #ff3b5c66, inset 0 0 32px #ff3b5c38; } }
-  .badge { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .label { color: var(--gold); text-transform: uppercase; letter-spacing: .08em; font-size: clamp(.55rem, 3.4cqw, .95rem); font-weight: 700; }
-  .turn { color: var(--muted); font-size: clamp(.6rem, 4cqw, 1rem); overflow-wrap: anywhere; }
-  .text { font-family: Georgia, "Times New Roman", serif; font-size: clamp(.8rem, 9.5cqw, 2.6rem); /* largest; fitText() shrinks it to fit */
-          line-height: 1.25; }
-  .row { display: flex; gap: 10px; margin-top: 10px; }
-  .row button { white-space: nowrap; padding: 12px 14px; }
-  .row .primary { flex: 1; font-size: 1.3rem; }
-
-  #overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
-             justify-content: center; text-align: center; padding: 24px;
-             background: radial-gradient(circle, #3b1466ee, #0b0418f5); }
-  #count { font-family: Georgia, serif; color: var(--gold); font-size: min(50vw, 60vh); line-height: 1;
-           font-variant-numeric: tabular-nums; text-shadow: 0 0 60px #f5c54288; }
-  #count.pulse { animation: pulse 1s ease-out; }
-  @keyframes pulse { from { transform: scale(1.25); opacity: .6; } }
-  #cheers h2 { font-family: Georgia, serif; color: var(--gold); font-size: clamp(2.5rem, 10vw, 6rem); margin: 0 0 16px; }
-  #cheers p { font-size: clamp(1.5rem, 5vw, 2.5rem); margin: 0 0 32px; }
-  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
-  @media (orientation: landscape) {
-    .card { width: min(100%, calc((100dvh - 210px) * 16 / 9)); aspect-ratio: 16 / 9; }
-    .text { font-size: clamp(.8rem, 9.5cqh, 2.4rem); }
-    .label { font-size: clamp(.55rem, 3.6cqh, .95rem); }
-    .turn { font-size: clamp(.6rem, 4.2cqh, 1rem); }
-    .front { padding: 22.5cqh 15cqw 22.5cqh 25cqw; background-image: url(card-normal-side.jpg); }
-    .card.group .front { background-image: url(card-kozos-side.jpg); }
-    .deck { width: 80px; height: 45px; }
-    .back, .deck span { background-image: url(card-back-side.jpg); }
-  }
-  /* phone on its side: card left, deck + buttons in a column on the right, no scrolling */
-  @media (orientation: landscape) and (max-height: 520px) {
-    body { padding: 10px 16px; }
-    h1 { font-size: 1.6rem; margin: 0 0 4px; }
-    .sub { margin: 0 0 12px; font-size: .95rem; }
-    input, .wide { padding: 10px 14px; font-size: 1.1rem; }
-    .or { margin: 4px 0; }
-    .spicy { margin-bottom: 8px; }
-    #me { margin-bottom: 8px; }
-    .link { margin-top: 12px; }
-    .room { font-size: 4rem; }
-    #version { padding-top: 4px; }
-    #game { display: grid; grid-template-columns: 1fr minmax(170px, 30%); grid-template-rows: 1fr auto;
-            gap: 10px 18px; height: calc(100dvh - 44px); }
-    .table { display: contents; }
-    .card { grid-area: 1 / 1 / 3 / 2; place-self: center; width: min(100%, calc((100dvh - 44px) * 16 / 9)); }
-    .deck { grid-area: 1 / 2; place-self: end center; }
-    .row { grid-area: 2 / 2; flex-direction: column; gap: 8px; margin: 0; }
-    .row button { padding: 10px; }
-    #reset { order: 9; }
-  }
-  @media (prefers-reduced-motion: reduce) { .card.deal, .card.deal .inner, #count.pulse, .card.group .front { animation: none; } }
-</style>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="clock" role="timer" aria-label="Hátralévő idő az év végéig">--:--:--</div>
+<canvas id="bokeh" aria-hidden="true"></canvas>
 
-<main>
-  <section id="setup">
-    <h1>Szilveszteri ivós játék</h1>
-    <p class="sub">Mindenki a saját telefonján játszik. Hozz létre egy szobát, vagy csatlakozz a barátaid kódjával!</p>
-    <input id="me" placeholder="A neved" maxlength="20" autocomplete="off" aria-label="A neved">
-    <label class="spicy"><input type="checkbox" id="spicy"> 🌶️ Spicy mód (18+)</label>
-    <button class="primary wide" id="create">Szoba létrehozása</button>
-    <p class="or">vagy</p>
-    <form id="join-form">
-      <input id="code" placeholder="Szobakód" maxlength="4" autocomplete="off" aria-label="Szobakód">
-      <button class="primary" id="join">Csatlakozás</button>
-    </form>
-    <button class="link" id="local-btn">Inkább egy telefonon játszunk</button>
+<!-- always on screen -->
+<div class="hud-left" id="hud-left" hidden>
+  <button class="icon-btn" id="btn-sound" type="button" aria-pressed="true" aria-label="Hang">🔊</button>
+  <button class="icon-btn" id="btn-wake" type="button" aria-pressed="false" aria-label="Kijelző ébren tartása">💤</button>
+  <button class="icon-btn icon-pill" id="btn-rules" type="button" hidden aria-label="Szabályok éjfélig">📜 <span id="rules-count">0</span></button>
+  <button class="icon-btn" id="btn-menu" type="button" aria-label="Menü és statisztika">☰</button>
+</div>
+<div class="clock-pill" id="clock" role="timer" aria-label="Hátralévő idő éjfélig">
+  <span class="clock-cap" aria-hidden="true">Éjfélig</span>
+  <span class="clock-digits" id="clock-digits">--:--:--</span>
+</div>
+<div class="version-pill" id="version">v3.0</div><!-- bump on every release -->
+<div class="banner" id="banner" role="status" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="sr-only" id="announcer" aria-live="assertive"></div>
+
+<main id="main">
+  <!-- landing: create or join a room, or play on one phone -->
+  <section class="screen" id="landing">
+    <div class="preview-cards" aria-hidden="true"><span class="pv pv-back"></span><span class="pv pv-front"></span></div>
+    <header class="hero">
+      <h1 class="title">Szilveszteri ivós játék</h1>
+      <p class="subtitle">Kártyák éjfélig. Mindenki a saját telefonjáról, vagy egy telefont adtok körbe.</p>
+      <p class="facts">238 kártya · 5 kategória · Ingyenes</p>
+    </header>
+
+    <div class="glass panel landing-panel">
+      <div class="tabs" role="tablist" aria-label="Online játék">
+        <button class="tab" role="tab" type="button" id="tab-create" aria-selected="true" aria-controls="panel-create">Szoba létrehozása</button>
+        <button class="tab" role="tab" type="button" id="tab-join" aria-selected="false" aria-controls="panel-join" tabindex="-1">Csatlakozás</button>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="panel-create" aria-labelledby="tab-create">
+        <label class="field-label" for="create-name">A neved</label>
+        <div class="name-row">
+          <span class="mono-dot" id="create-avatar" aria-hidden="true">?</span>
+          <input class="input" id="create-name" maxlength="20" autocomplete="nickname" placeholder="pl. Anna">
+        </div>
+        <div class="settings" id="create-settings"></div>
+        <p class="err" id="create-err" role="alert"></p>
+        <button class="btn btn-gold wide" id="create-btn" type="button">Szoba létrehozása</button>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="panel-join" aria-labelledby="tab-join" hidden>
+        <label class="field-label" for="join-name">A neved</label>
+        <div class="name-row">
+          <span class="mono-dot" id="join-avatar" aria-hidden="true">?</span>
+          <input class="input" id="join-name" maxlength="20" autocomplete="nickname" placeholder="pl. Bence">
+        </div>
+        <p class="field-label" id="otp-label">Szobakód</p>
+        <div class="otp" role="group" aria-labelledby="otp-label">
+          <input class="otp-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Szobakód, 1. betű">
+          <input class="otp-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Szobakód, 2. betű">
+          <input class="otp-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Szobakód, 3. betű">
+          <input class="otp-box" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Szobakód, 4. betű">
+        </div>
+        <p class="hint">A kódot a házigazda telefonján látod.</p>
+        <p class="err" id="join-err" role="alert"></p>
+        <button class="btn btn-gold wide" id="join-btn" type="button">Csatlakozás</button>
+      </div>
+    </div>
+
+    <button class="glass local-card" id="local-btn" type="button">
+      <span class="local-title">Inkább egy telefonon játszunk</span>
+      <span class="local-sub">2–10 játékos · add körbe a telefont</span>
+    </button>
   </section>
 
-  <section id="local" hidden>
-    <h1>Egy telefonon</h1>
-    <p class="sub">Írjátok be a neveket (2–10 játékos), aztán indulhat a buli!</p>
-    <form id="add-form">
-      <input id="name" placeholder="Játékos neve" maxlength="20" autocomplete="off" aria-label="Játékos neve">
-      <button class="primary" id="add">Hozzáadás</button>
-    </form>
-    <ul id="list"></ul>
-    <button class="primary wide" id="start" disabled>Indulás 🥂</button>
-    <button class="link" id="back">Vissza</button>
+  <!-- one phone passed around -->
+  <section class="screen" id="local" hidden>
+    <header class="screen-head">
+      <button class="btn-chip" id="local-back" type="button">‹ Vissza</button>
+      <h2>Egy telefonon</h2>
+    </header>
+    <div class="glass panel">
+      <p class="field-label">Játékosok</p>
+      <ol class="player-inputs" id="local-list"></ol>
+      <button class="btn-chip add-btn" id="local-add" type="button">+ Játékos hozzáadása</button>
+      <div class="settings" id="local-settings"></div>
+      <p class="err" id="local-err" role="alert"></p>
+    </div>
+    <div class="sticky-bar"><button class="btn btn-gold wide" id="local-start" type="button">Indulhat a parti!</button></div>
   </section>
 
-  <section id="lobby" hidden>
-    <p class="sub">Szobakód</p>
-    <div class="room" id="room"></div>
-    <p class="sub">Küldd el a kódot a többieknek!</p>
-    <p class="sub" id="spicy-note" hidden>🌶️ Spicy mód: pikánsabb kártyák is lesznek (18+)</p>
-    <ul id="members"></ul>
-    <button class="primary wide" id="go" hidden disabled>Indulás 🥂</button>
-    <p class="sub" id="waiting" hidden>Várjuk, hogy a házigazda elindítsa a játékot…</p>
+  <!-- online lobby -->
+  <section class="screen" id="lobby" hidden>
+    <div class="glass panel center">
+      <p class="eyebrow">Szobakód</p>
+      <p class="room-code" id="room-code"></p>
+      <div class="code-actions">
+        <button class="btn-chip" id="copy-code" type="button">Kód másolása</button>
+        <button class="btn-chip" id="copy-link" type="button">Meghívó link</button>
+        <button class="btn-chip" id="show-qr" type="button">QR-kód</button>
+      </div>
+      <ul class="pills" id="deck-pills" aria-label="A pakli"></ul>
+    </div>
+    <div class="glass panel">
+      <div class="panel-head">
+        <h2>Játékosok <span class="muted" id="lobby-count"></span></h2>
+        <button class="btn-chip" id="lobby-custom" type="button">+ Saját kártya</button>
+      </div>
+      <ul class="player-grid" id="lobby-players"></ul>
+    </div>
+    <div class="sticky-bar">
+      <button class="btn btn-gold wide" id="lobby-start" type="button" hidden>Játék indítása</button>
+      <p class="hint center" id="lobby-hint"></p>
+      <p class="waiting-pill" id="lobby-wait" hidden>Várakozás a házigazdára…</p>
+    </div>
   </section>
 
-  <p class="err" id="err" role="alert"></p>
-
-  <section id="game" hidden>
-    <div class="table">
+  <!-- the game -->
+  <section class="screen" id="game" hidden>
+    <div class="gtop">
+      <span class="turn-badge" id="turn-badge"></span>
+      <span class="deck-count" id="deck-count"></span>
+    </div>
+    <div class="stage" id="stage">
+      <div class="fan" id="fan" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="card" id="card">
         <span class="inner">
-          <span class="face front" aria-live="polite">
-            <span class="badge" id="badge" hidden>Közös kártya</span>
+          <span class="face front" id="front" aria-live="polite">
+            <span class="sr-only" id="card-sr"></span>
             <span class="content" id="content">
-              <span class="label" id="label"></span>
-              <span class="turn" id="turn"></span>
+              <span class="chips" id="chips" aria-hidden="true"></span>
               <span class="text" id="text"></span>
             </span>
           </span>
           <span class="face back"></span>
         </span>
       </div>
-      <div class="deck" id="deck" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="punish" id="punish" hidden>
+        <div class="punish-card">
+          <p class="punish-eyebrow">Büntetés</p>
+          <p class="punish-who" id="punish-who"></p>
+          <p class="punish-text" id="punish-text"></p>
+          <button class="btn btn-gold btn-ring" id="punish-next" type="button">
+            <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15.9155"/><circle class="ring-fg" id="punish-ring" cx="18" cy="18" r="15.9155"/></svg>
+            <span id="punish-label">Következő</span>
+          </button>
+          <p class="waiting-pill" id="punish-wait" hidden></p>
+        </div>
+      </div>
+      <div class="floats" id="floats" aria-hidden="true"></div>
     </div>
-    <div class="row">
-      <button class="ghost" id="reset">Új játék</button>
-      <button class="primary" id="next">Következő</button>
-      <button class="primary" id="accept" hidden>Vállalom</button>
-      <button class="ghost" id="skip" hidden>Kihagyom</button>
-      <p class="wait" id="wait" hidden></p>
+    <div class="gside">
+      <div class="deck-mini" id="deck-mini" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="timer-row glass" id="timer-row" hidden>
+        <div class="timer-ring" aria-hidden="true">
+          <svg class="ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.9155"/><circle class="ring-fg" id="timer-ring" cx="18" cy="18" r="15.9155"/></svg>
+        </div>
+        <span class="timer-left" id="timer-left" role="timer" aria-label="Időzítő">30</span>
+        <div class="timer-presets" id="timer-presets" role="group" aria-label="Időtartam"></div>
+        <button class="btn-chip" id="timer-toggle" type="button" aria-label="Időzítő: Indítás" title="Indítás">▶</button>
+        <button class="btn-chip" id="timer-reset" type="button" aria-label="Időzítő visszaállítása">↺</button>
+      </div>
+      <div class="vote glass" id="vote" hidden></div>
+      <div class="actions" id="actions">
+        <button class="btn btn-crimson" id="skip" type="button">Kihagyom</button>
+        <button class="btn btn-gold" id="accept" type="button">Vállalom</button>
+        <button class="btn btn-gold" id="next" type="button">Következő kártya</button>
+        <p class="waiting-pill" id="wait" hidden></p>
+      </div>
+      <div class="reactions glass" id="reactions" role="group" aria-label="Reakciók" hidden></div>
+    </div>
+    <div class="pause-veil" id="pause" hidden>
+      <div class="glass panel center">
+        <h2 class="pause-title">Szünet</h2>
+        <p class="muted">A házigazda megállította a játékot.</p>
+        <button class="btn btn-gold" id="pause-resume" type="button" hidden>Folytatás</button>
+      </div>
     </div>
   </section>
 </main>
-<div id="version">v2.0</div><!-- bump on every release -->
 
-<div id="overlay" role="dialog" aria-modal="true" aria-label="Éjféli visszaszámlálás" hidden>
-  <div id="count" aria-live="assertive"></div>
-  <div id="cheers" hidden>
-    <h2>Boldog új évet!</h2>
-    <p>🥂 Mindenki iszik! 🥂</p>
-    <button class="primary" id="close">Folytassuk</button>
+<!-- slide-overs and dialogs -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer glass" id="rules-drawer" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+  <header class="drawer-head"><h2 id="rules-title">Szabályok éjfélig</h2><button class="icon-btn" type="button" data-close aria-label="Bezárás">✕</button></header>
+  <ul class="rule-list" id="rule-list"></ul>
+</aside>
+<aside class="drawer glass" id="menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+  <header class="drawer-head"><h2 id="menu-title">Menü</h2><button class="icon-btn" type="button" data-close aria-label="Bezárás">✕</button></header>
+  <div id="menu-body"></div>
+</aside>
+<aside class="drawer glass" id="custom-drawer" role="dialog" aria-modal="true" aria-labelledby="custom-title" hidden>
+  <header class="drawer-head"><h2 id="custom-title">Saját kártyák</h2><button class="icon-btn" type="button" data-close aria-label="Bezárás">✕</button></header>
+  <p class="hint">A <code>{player}</code> helyére a soron lévő játékos neve kerül, az <code>{other}</code> helyére valaki másé.</p>
+  <form class="custom-form" id="custom-form" novalidate>
+    <label class="field-label" for="custom-text">A kártya szövege</label>
+    <textarea class="input" id="custom-text" maxlength="160" rows="3" placeholder="pl. {player} mondjon pohárköszöntőt {other} tiszteletére!"></textarea>
+    <p class="hint right" id="custom-count">0/160</p>
+    <label class="field-label" for="custom-type">Kategória</label>
+    <select class="input" id="custom-type"></select>
+    <div class="row-toggle">
+      <span><strong>Személyes kártya</strong><small>A soron lévő vállalja vagy kihagyja</small></span>
+      <button class="switch" id="custom-personal" type="button" role="switch" aria-checked="true" aria-label="Személyes kártya"><span class="knob"></span></button>
+    </div>
+    <p class="err" id="custom-err" role="alert"></p>
+    <div class="form-actions">
+      <button class="btn-chip" id="custom-cancel" type="button" hidden>Mégse</button>
+      <button class="btn btn-gold" id="custom-save" type="submit">Mentés</button>
+    </div>
+  </form>
+  <ul class="custom-list" id="custom-list"></ul>
+</aside>
+<div class="modal glass" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title" hidden>
+  <header class="drawer-head"><h2 id="qr-title">Meghívó QR-kód</h2><button class="icon-btn" type="button" data-close aria-label="Bezárás">✕</button></header>
+  <div class="qr-box" id="qr-box"></div>
+  <p class="hint center" id="qr-note">Olvassátok be a telefon kamerájával.</p>
+  <p class="qr-link" id="qr-link"></p>
+  <button class="btn btn-gold wide" id="qr-copy" type="button">Link másolása</button>
+</div>
+
+<div class="midnight" id="overlay" role="dialog" aria-modal="true" aria-label="Éjféli visszaszámlálás" tabindex="-1" hidden>
+  <div class="count" id="count" aria-live="assertive"></div>
+  <div class="cheers glass" id="cheers" hidden>
+    <h2 class="cheers-title">Boldog új évet! 🥂 Mindenki iszik!</h2>
+    <button class="btn-chip" id="toggle-awards" type="button" aria-expanded="false" aria-controls="awards">Éjfél előtti statisztikák</button>
+    <div class="awards" id="awards" hidden></div>
+    <button class="btn btn-gold wide" id="close" type="button">Játék folytatása</button>
   </div>
 </div>
-<canvas id="confetti" hidden></canvas>
+<canvas id="confetti" aria-hidden="true" hidden></canvas>
 
 <script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="game.js"></script>
-<script>
-const $ = id => document.getElementById(id);
-const players = []; // local names, or the room's members on the host
-let game, view, seq = 0, shownSeq = 0;
-let net = null;     // online: { host, me, peer, conn (guest) | conns: Map<conn, name> (host) }
-
-function screen(id) { for (const s of ['setup', 'local', 'lobby', 'game']) $(s).hidden = s !== id; $('err').textContent = ''; }
-function names(el, list, onRemove) {
-  el.replaceChildren(...list.map((n, i) => {
-    const li = document.createElement('li');
-    li.textContent = n;
-    if (onRemove) {
-      const x = document.createElement('button');
-      x.textContent = '✕';
-      x.setAttribute('aria-label', n + ' törlése');
-      x.onclick = () => onRemove(i);
-      li.append(x);
-    }
-    return li;
-  }));
-}
-
-// ---- one phone ----
-function renderList() {
-  names($('list'), players, i => { players.splice(i, 1); renderList(); });
-  $('start').disabled = players.length < 2;
-  $('add').disabled = $('name').disabled = players.length >= 10;
-}
-$('local-btn').onclick = () => { players.length = 0; renderList(); screen('local'); };
-$('back').onclick = () => screen('setup');
-$('add-form').onsubmit = e => {
-  e.preventDefault();
-  const err = nameError(players, $('name').value);
-  $('err').textContent = err;
-  if (err) return;
-  players.push($('name').value.trim());
-  $('name').value = '';
-  renderList();
-  $('name').focus();
-};
-$('start').onclick = startGame;
-
-// ---- the game (runs on the one phone, or on the host) ----
-const READ_MS = 10000; // a punishment stays on screen at least this long, so everyone can read it
-let dealtAt = 0, lockUntil = 0, lockSeq;
-function startGame() { game = newGame(players, $('spicy').checked); lockUntil = 0; screen('game'); next(); }
-function next() { view = { ...nextCard(game), seq: ++seq }; dealtAt = Date.now(); update(); }
-function punish() {
-  if (!view.optional) return;
-  view = { ...view, label: 'Büntetés', text: BUNTETES[Math.floor(Math.random() * BUNTETES.length)], optional: false, punished: true };
-  update();
-}
-function update() { show(view); if (net && net.host) broadcast(); }
-function act(type) {
-  if (net && !net.host) net.conn.send({ type });
-  else if (type === 'skip') punish();
-  // the host checks too, so a guest can't skip the reading time; 800 ms stops a double tap dealing twice
-  else if (Date.now() >= lockUntil && Date.now() - dealtAt > 800) next();
-}
-
-function show(v) {
-  $('label').textContent = v.label;
-  $('turn').textContent = v.player + ' köre';
-  $('turn').hidden = !!v.group;
-  $('text').textContent = v.text;
-  $('badge').hidden = !v.group;
-  $('card').classList.toggle('group', !!v.group);
-  // online, only the player on turn moves the game on
-  const mine = !net || v.player === net.me;
-  $('accept').hidden = $('skip').hidden = !(mine && v.optional);
-  $('next').hidden = !mine || v.optional;
-  $('wait').hidden = mine;
-  $('wait').textContent = v.player + ' lép tovább…';
-  $('reset').textContent = net ? 'Kilépés' : 'Új játék';
-  if (v.punished && lockSeq !== v.seq) { lockSeq = v.seq; lockUntil = Date.now() + READ_MS; }
-  showLock();
-  fitText();
-  if (v.seq === shownSeq) return;
-  shownSeq = v.seq;
-  const card = $('card'), d = $('deck').getBoundingClientRect(), r = card.getBoundingClientRect();
-  card.classList.remove('deal');
-  card.style.setProperty('--dx', (d.left + d.width / 2) - (r.left + r.width / 2) + 'px');
-  card.style.setProperty('--dy', (d.top + d.height / 2) - (r.top + r.height / 2) + 'px');
-  card.style.setProperty('--s', d.width / r.width);
-  void card.offsetWidth; card.classList.add('deal');
-}
-// The text box on the card art is small: shrink the card text until everything fits inside it.
-function fitText() {
-  const box = $('content'), t = $('text');
-  t.style.fontSize = ''; t.style.overflowWrap = ''; box.scrollTop = 0;
-  // shrink until it fits and no word has to be broken in the middle
-  const tooBig = () => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1 || t.scrollWidth > t.clientWidth + 1;
-  let size = parseFloat(getComputedStyle(t).fontSize);
-  while (size - 1 >= 11 && tooBig()) t.style.fontSize = --size + 'px';
-  if (t.scrollWidth > t.clientWidth + 1) t.style.overflowWrap = 'anywhere'; // last resort for a word too long even at 11px
-}
-addEventListener('resize', () => { if (view && !$('game').hidden) fitText(); });
-function showLock() {
-  const left = Math.ceil((lockUntil - Date.now()) / 1000);
-  $('next').disabled = left > 0;
-  $('next').textContent = left > 0 ? 'Következő (' + left + ')' : 'Következő';
-}
-$('card').onclick = () => { if (!$('next').hidden && !$('next').disabled) act('next'); };
-$('next').onclick = $('accept').onclick = () => act('next');
-$('skip').onclick = () => act('skip');
-$('reset').onclick = () => { if (net) location.reload(); else { renderList(); screen('local'); } };
-
-// ---- online: the host's browser holds the game, guests send taps and get the state back ----
-const ROOM_PREFIX = 'szilveszteri-ivos-jatek-2027-';
-const peerArg = new URLSearchParams(location.search).get('peer');
-// shortcut: ?peer=host:port points at a self-run PeerServer (used for testing); default is the free public PeerJS server
-const PEER_OPTS = peerArg ? { host: peerArg.split(':')[0], port: +peerArg.split(':')[1], path: '/', secure: false } : {};
-
-// Losing the PeerJS server only stops new people joining; phones already connected keep talking directly.
-const SERVER_LOST = ['network', 'disconnected', 'server-error', 'socket-error', 'socket-closed'];
-function onPeerError(e, msg) {
-  if (net && net.connected && SERVER_LOST.includes(e.type)) return;
-  fail(msg);
-}
-function keepServer(peer) {
-  peer.on('disconnected', () => setTimeout(() => { if (net && net.peer === peer && !peer.destroyed) peer.reconnect(); }, 3000));
-}
-
-function fail(msg) {
-  if (!net) return;
-  const p = net.peer; net = null; p.destroy();
-  screen('setup');
-  $('err').textContent = msg;
-}
-function myName() {
-  const err = nameError([], $('me').value);
-  $('err').textContent = err;
-  return err ? null : $('me').value.trim();
-}
-function renderLobby() {
-  names($('members'), players);
-  $('go').hidden = !net.host; $('waiting').hidden = net.host;
-  if (net.host) $('spicy-note').hidden = !$('spicy').checked;
-  $('go').disabled = players.length < 2;
-}
-function broadcast() {
-  const state = { type: 'state', players, spicy: $('spicy').checked, view: game ? view : null };
-  for (const c of net.conns.keys()) c.send(state);
-}
-
-$('create').onclick = () => {
-  const me = myName();
-  if (!me) return;
-  const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)]).join('');
-  const peer = new Peer(ROOM_PREFIX + code, PEER_OPTS);
-  net = { host: true, me, peer, conns: new Map() };
-  keepServer(peer);
-  peer.on('open', () => {
-    net.connected = true;
-    players.length = 0; players.push(me);
-    $('room').textContent = code;
-    screen('lobby'); renderLobby();
-  });
-  peer.on('connection', conn => {
-    conn.on('data', msg => onGuestMessage(conn, msg));
-    conn.on('close', () => {
-      const n = net && net.conns.get(conn);
-      if (!n) return;
-      net.conns.delete(conn);
-      players.splice(players.indexOf(n), 1);
-      renderLobby();
-      if (game && view.player === n) next(); else broadcast(); // don't leave the game stuck on someone who left
-    });
-  });
-  peer.on('error', e => onPeerError(e, e.type === 'unavailable-id' ? 'Ez a kód foglalt, próbáld újra!' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
-};
-$('go').onclick = () => { startGame(); };
-
-// Messages from guests are untrusted: check who sent them and what the game allows.
-function onGuestMessage(conn, msg) {
-  if (!net || !msg || typeof msg !== 'object') return; // net is null once this phone has left
-  const name = net.conns.get(conn);
-  if (msg.type === 'join' && !name) {
-    const err = nameError(players, msg.name);
-    if (err) return conn.send({ type: 'error', msg: err });
-    net.conns.set(conn, msg.name.trim());
-    players.push(msg.name.trim());
-    renderLobby(); broadcast();
-  } else if (name && game && name === view.player && (msg.type === 'next' || msg.type === 'skip')) {
-    act(msg.type);
-  }
-}
-
-$('join-form').onsubmit = e => {
-  e.preventDefault();
-  const me = myName();
-  if (!me) return;
-  const code = $('code').value.trim().toUpperCase();
-  if (!/^[A-Z]{4}$/.test(code)) { $('err').textContent = 'A szobakód 4 betű.'; return; }
-  const peer = new Peer(PEER_OPTS);
-  net = { host: false, me, peer };
-  peer.on('open', () => {
-    const conn = net.conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
-    conn.on('open', () => { net.connected = true; conn.send({ type: 'join', name: me }); });
-    conn.on('data', onHostMessage);
-    conn.on('close', () => fail('Megszakadt a kapcsolat a házigazdával.'));
-  });
-  keepServer(peer);
-  peer.on('error', e => onPeerError(e, e.type === 'peer-unavailable' ? 'Nincs ilyen szoba.' : 'Nem sikerült kapcsolódni (' + e.type + ').'));
-};
-function onHostMessage(msg) {
-  if (!net || !msg) return; // a late message after leaving must not reopen the game without its online state
-  if (msg.type === 'error') return fail(msg.msg);
-  if (msg.type !== 'state' || !Array.isArray(msg.players)) return;
-  players.length = 0; players.push(...msg.players);
-  $('spicy-note').hidden = !msg.spicy;
-  if (!msg.view) { $('room').textContent = $('code').value.trim().toUpperCase(); screen('lobby'); renderLobby(); }
-  else { if ($('game').hidden) screen('game'); show(msg.view); }
-}
-
-// Midnight. ?teszt puts "midnight" 15 s after load so the countdown can be tried any day.
-const testEnd = new URLSearchParams(location.search).has('teszt') ? Date.now() + 15000 : null;
-let phase = 'idle', prevMs, lastShown;
-
-function tick() {
-  const now = new Date();
-  if (lockUntil) showLock();
-  $('clock').textContent = countdownText(YEAR_END - now);
-  const ms = testEnd ? testEnd - now : msToMidnight(now); // Infinity once it's 1 Jan
-  const was = phase;
-  phase = countdownStep(phase, prevMs, ms); prevMs = ms;
-  if (phase !== was) { $('overlay').hidden = false; document.querySelector('main').inert = $('clock').inert = true; }
-  if (phase === 'counting') {
-    const s = Math.ceil(ms / 1000);
-    if (s !== lastShown) { lastShown = s; $('count').textContent = s; $('count').classList.remove('pulse'); void $('count').offsetWidth; $('count').classList.add('pulse'); }
-  } else if (phase === 'done' && was !== 'done') {
-    $('count').hidden = true; $('cheers').hidden = false; $('close').focus();
-    confetti();
-  }
-}
-setInterval(tick, 250); tick();
-$('close').onclick = () => { $('overlay').hidden = true; document.querySelector('main').inert = $('clock').inert = false; $('confetti').hidden = true; };
-
-function confetti() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cv = $('confetti'), ctx = cv.getContext('2d');
-  cv.hidden = false; cv.width = innerWidth; cv.height = innerHeight;
-  const colors = ['#f5c542', '#ffe08a', '#b57bff', '#ffffff', '#ff6fb5'];
-  const bits = Array.from({ length: 220 }, () => ({
-    x: Math.random() * cv.width, y: -Math.random() * cv.height, w: 6 + Math.random() * 6, h: 10 + Math.random() * 8,
-    vy: 2 + Math.random() * 3, vx: -1 + Math.random() * 2, r: Math.random() * 6, vr: -.2 + Math.random() * .4,
-    c: colors[Math.floor(Math.random() * colors.length)],
-  }));
-  const end = Date.now() + 9000;
-  (function frame() {
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    for (const b of bits) {
-      b.y += b.vy; b.x += b.vx; b.r += b.vr;
-      if (b.y > cv.height && Date.now() < end) { b.y = -20; b.x = Math.random() * cv.width; }
-      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillStyle = b.c; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
-    }
-    if (bits.some(b => b.y <= cv.height) && !cv.hidden) requestAnimationFrame(frame);
-    else cv.hidden = true;
-  })();
-}
-</script>
+<script src="party.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

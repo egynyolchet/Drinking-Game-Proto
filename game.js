@@ -7,7 +7,9 @@ const TYPE_LABELS = {
   feladat: 'Feladat',
   szabaly: 'Szabály éjfélig',
   evek: '2026 vs 2027',
+  viz: 'Vízszünet',
 };
+const CATEGORIES = ['soha', 'legvaloszinubb', 'feladat', 'szabaly', 'evek'];
 
 const SOHA = [
   'nem csókoltam meg senkit éjfélkor.',
@@ -291,17 +293,17 @@ const SPICY_EVEK = [
   'Aki most szingli, iszik, és koccint a többi szinglivel!',
 ];
 
-function buildDeck(soha, legvaloszinubb, feladat, szabaly, evek) {
+function buildDeck(soha, legvaloszinubb, feladat, szabaly, evek, prefix) {
   return [
     ...soha.map(t => ({ type: 'soha', text: 'Én még soha ' + t + ' Aki már igen, iszik.' })),
     ...legvaloszinubb.map(t => ({ type: 'legvaloszinubb', text: 'Kinél a legvalószínűbb, hogy ' + t + '? Háromra mindenki mutasson! Akire a legtöbben mutatnak, iszik.' })),
     ...feladat.map(text => ({ type: 'feladat', text })),
     ...szabaly.map(text => ({ type: 'szabaly', text })),
     ...evek.map(text => ({ type: 'evek', text })),
-  ];
+  ].map((c, i) => ({ id: prefix + i, ...c }));
 }
-const CARDS = buildDeck(SOHA, LEGVALOSZINUBB, FELADAT, SZABALY, EVEK);
-const SPICY_CARDS = buildDeck(SPICY_SOHA, SPICY_LEGVALOSZINUBB, SPICY_FELADAT, SPICY_SZABALY, SPICY_EVEK).map(c => ({ ...c, spicy: true }));
+const CARDS = buildDeck(SOHA, LEGVALOSZINUBB, FELADAT, SZABALY, EVEK, 'n');
+const SPICY_CARDS = buildDeck(SPICY_SOHA, SPICY_LEGVALOSZINUBB, SPICY_FELADAT, SPICY_SZABALY, SPICY_EVEK, 's').map(c => ({ ...c, spicy: true }));
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -312,24 +314,116 @@ function shuffle(arr) {
   return a;
 }
 
-function newGame(players, spicy = false) {
-  const pool = spicy ? [...CARDS, ...SPICY_CARDS] : CARDS; // spicy mode mixes both decks
-  return { players, last: null, slot: 0, pool, deck: shuffle(pool) };
+// ---- deck settings ----
+// share of spicy cards in a deck cycle when spicy mode is on (custom cards count as normal ones)
+const MIX_SPICY_SHARE = { normal: 0.25, vegyes: 0.5, extra: 0.8 };
+const HYDRATION_EVERY = 25;
+const HYDRATION_TEXT = 'Vízszünet! Egy pohár víz senkinek sem árt éjfél előtt 💧';
+
+// Accepts the old boolean (spicy on/off) or a settings object; fills in defaults.
+function normSettings(s) {
+  if (typeof s === 'boolean') s = { spicy: s };
+  if (!s || typeof s !== 'object') s = {};
+  const categories = {};
+  for (const c of CATEGORIES) categories[c] = !(s.categories && s.categories[c] === false);
+  return {
+    spicy: s.spicy === true,
+    mix: Object.hasOwn(MIX_SPICY_SHARE, s.mix) ? s.mix : 'vegyes',
+    categories,
+    hydration: s.hydration === true,
+  };
+}
+function settingsError(s) {
+  return CATEGORIES.some(c => s.categories[c]) ? '' : 'Legalább egy kategóriát hagyj bekapcsolva.';
+}
+
+// A saved custom card ({ id, text, type, personal }) as a deck card; {player}/{other} become {p}/{q}.
+function customToCard(c) {
+  const text = c.text.replaceAll('{player}', '{p}').replaceAll('{other}', '{q}');
+  return { id: c.id, type: c.type, text, personal: c.personal || text.includes('{p}'), custom: true };
+}
+
+// One deck cycle: enabled categories, spicy cards in the chosen share, custom cards on top.
+function makePool(settings, custom = []) {
+  const cats = CATEGORIES.some(c => settings.categories[c]) ? settings.categories : normSettings({}).categories;
+  const on = c => cats[c.type];
+  const normal = CARDS.filter(on), mine = custom.filter(on).map(customToCard);
+  const spicy = settings.spicy ? SPICY_CARDS.filter(on) : [];
+  if (!spicy.length || !normal.length) return [...normal, ...spicy, ...mine];
+  const share = MIX_SPICY_SHARE[settings.mix];
+  let n = normal.length, k = spicy.length;
+  if (k / (n + k) > share) k = Math.min(k, Math.round(n * share / (1 - share)));
+  else n = Math.min(n, Math.round(k * (1 - share) / share));
+  return [...shuffle(normal).slice(0, n), ...shuffle(spicy).slice(0, k), ...mine];
+}
+
+function newGame(players, settings = {}, custom = []) {
+  settings = normSettings(settings);
+  const deck = shuffle(makePool(settings, custom));
+  return { players, last: null, slot: 0, settings, custom, deck, deckSize: deck.length, away: [], sinceWater: 0 };
+}
+
+// Custom cards added, edited or deleted during a game: change the rest of this cycle to match.
+function mergeCustom(state, custom) {
+  const want = new Map(custom.filter(c => state.settings.categories[c.type]).map(c => [c.id, customToCard(c)]));
+  const before = state.deck.length;
+  state.deck = state.deck.map(c => (c.custom ? want.get(c.id) : c)).filter(Boolean);
+  const had = new Set(state.custom.map(c => c.id));
+  for (const [id, card] of want) if (!had.has(id)) state.deck.splice(Math.floor(Math.random() * (state.deck.length + 1)), 0, card);
+  state.deckSize = Math.max(state.deck.length, state.deckSize + state.deck.length - before);
+  state.custom = custom;
+}
+
+// Who draws next: whoever follows the last player in the current list, so people joining or leaving
+// mid-game don't shift the turns. If the last player left, their successor now holds their slot.
+// Players who are away (offline) are skipped until they come back.
+function peekPlayer(state) {
+  const n = state.players.length, i = state.players.indexOf(state.last);
+  const start = i === -1 ? state.slot % n : (i + 1) % n;
+  for (let k = 0; k < n; k++) {
+    const p = state.players[(start + k) % n];
+    if (!state.away || !state.away.includes(p)) return p;
+  }
+  return state.players[start];
+}
+
+// Feladat cards with a time in their text get a timer preset: "30 mp", "egy percig", "fél percig"…
+function detectTimer(text) {
+  const sec = text.match(/(\d+)\s*(?:mp\b|másodperc)/i);
+  if (sec) return +sec[1];
+  const min = text.match(/(\d+)\s*perc/i);
+  if (min) return +min[1] * 60;
+  if (/fél\s*perc/i.test(text)) return 30;
+  if (/egy\s*perc/i.test(text)) return 60;
+  return null;
 }
 
 function nextCard(state) {
-  if (!state.deck.length) state.deck = shuffle(state.pool);
+  const player = peekPlayer(state);
+  // the water break is a card for everyone between two cards; it uses up nobody's turn
+  if (state.settings && state.settings.hydration && state.sinceWater >= HYDRATION_EVERY) {
+    state.sinceWater = 0;
+    return { id: 'viz', type: 'viz', label: TYPE_LABELS.viz, spicy: false, custom: false, text: HYDRATION_TEXT, player,
+             optional: false, group: true, timerSecs: null, deckLeft: state.deck.length, deckSize: state.deckSize };
+  }
+  if (!state.deck.length) {
+    state.deck = shuffle(state.settings ? makePool(state.settings, state.custom || []) : state.pool || CARDS);
+    state.deckSize = state.deck.length;
+  }
   const card = state.deck.pop();
-  // the next player is whoever follows the last one in the current list, so people joining or
-  // leaving mid-game don't shift the turns; if the last player left, their successor now holds their slot
-  const n = state.players.length, i = state.players.indexOf(state.last);
-  const player = state.players[i === -1 ? state.slot % n : (i + 1) % n];
+  state.sinceWater = (state.sinceWater || 0) + 1;
+  const personal = card.personal ?? card.text.includes('{p}');
   // a card for everyone uses up nobody's turn: the player next in line taps on and then draws their own card
-  if (card.text.includes('{p}')) { state.last = player; state.slot = state.players.indexOf(player); }
-  const others = state.players.filter(n => n !== player);
-  const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] ?? 'valaki' : undefined; // 'valaki' if everyone else left an online game
+  if (personal) { state.last = player; state.slot = state.players.indexOf(player); }
+  const away = state.away || [];
+  const others = state.players.filter(n => n !== player && !away.includes(n));
+  const q = card.text.includes('{q}') ? others[Math.floor(Math.random() * others.length)] ?? 'valaki' : undefined; // 'valaki' if everyone else is gone
   const text = card.text.replaceAll('{p}', player).replaceAll('{q}', q);
-  return { label: (card.spicy ? '🌶️ ' : '') + TYPE_LABELS[card.type], spicy: !!card.spicy, text, player, q, optional: card.text.includes('{p}'), group: !card.text.includes('{p}') };
+  return {
+    id: card.id, type: card.type, label: (card.spicy ? '🌶️ ' : '') + TYPE_LABELS[card.type], spicy: !!card.spicy, custom: !!card.custom,
+    text, player, q, optional: personal, group: !personal,
+    timerSecs: card.type === 'feladat' ? detectTimer(text) : null, deckLeft: state.deck.length, deckSize: state.deckSize,
+  };
 }
 
 // Only counts down on 31 Dec; any other day there is no midnight to show.
@@ -366,4 +460,8 @@ function countdownStep(phase, prevMs, ms) {
   return ms <= 10000 ? 'counting' : phase;
 }
 
-if (typeof module !== 'undefined') module.exports = { CARDS, SPICY_CARDS, TYPE_LABELS, shuffle, newGame, nextCard, msToMidnight, countdownStep, BUNTETES, nameError, countdownText, YEAR_END };
+if (typeof module !== 'undefined') module.exports = {
+  CARDS, SPICY_CARDS, TYPE_LABELS, CATEGORIES, BUNTETES, YEAR_END, HYDRATION_EVERY, HYDRATION_TEXT, MIX_SPICY_SHARE,
+  shuffle, normSettings, settingsError, customToCard, makePool, newGame, mergeCustom, peekPlayer, detectTimer, nextCard,
+  msToMidnight, countdownStep, nameError, countdownText,
+};

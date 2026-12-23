@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-21T20:47:42.007Z",
         "reason": "User explicitly asked for a red glowing frame on group cards; the gold countdown glow is part of the NYE theme"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "styles.css"
+        ],
+        "createdAt": "2026-12-23T17:05:13.866Z",
+        "reason": "The v3.0 spec asks for the title in champagne-gold gradient text; it is the only gradient text left"
       }
     ]
   }
